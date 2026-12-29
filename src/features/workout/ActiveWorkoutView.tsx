@@ -320,9 +320,9 @@ export function ActiveWorkoutView({
             </div>
 
             <div className="mt-3 space-y-2">
-              <div className="grid grid-cols-[28px_1fr_64px_56px_46px_38px] items-center gap-1.5 px-1 text-[10px] font-semibold uppercase text-zinc-500">
-                <span>#</span>
-                <span>Anterior</span>
+              <div className="grid grid-cols-[22px_minmax(52px,1fr)_54px_48px_40px_36px] items-center gap-1 px-1 text-[10px] font-semibold uppercase text-zinc-500">
+                <span className="text-center">#</span>
+                <span>Ant.</span>
                 <span className="text-center">Kg</span>
                 <span className="text-center">Reps</span>
                 <span className="text-center">RIR</span>
@@ -340,7 +340,7 @@ export function ActiveWorkoutView({
                         : 'border-zinc-800/80 bg-zinc-950'
                     }`}
                   >
-                    <div className="grid grid-cols-[28px_1fr_64px_56px_46px_38px] items-center gap-1.5">
+                    <div className="grid grid-cols-[22px_minmax(52px,1fr)_54px_48px_40px_36px] items-center gap-1">
                       <span className="text-center text-xs font-bold tabular-nums text-zinc-400">
                         {s.setNumber}
                       </span>

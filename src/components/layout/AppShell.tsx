@@ -45,7 +45,7 @@ export function AppShell({
     activeTab === 'today' || activeTab === 'nutrition' || activeTab === 'workout';
 
   return (
-    <div className="min-h-dvh bg-zinc-950 text-zinc-50">
+    <div className="min-h-dvh overflow-x-clip bg-zinc-950 text-zinc-50">
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md safe-top">
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
           <div className="flex items-center gap-2.5">

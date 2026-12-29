@@ -444,21 +444,21 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
           <label className="block text-xs font-medium text-zinc-300">
             Gemini API Key (Asistente IA de comidas y etiquetas)
           </label>
-          <div className="flex gap-2">
-            <input
-              type="password"
-              value={geminiKey}
-              onChange={(e) => setGeminiKey(e.target.value)}
-              placeholder="AIza..."
-              className="h-11 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-500"
-            />
+          <input
+            type="password"
+            value={geminiKey}
+            onChange={(e) => setGeminiKey(e.target.value)}
+            placeholder="AIza..."
+            className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          />
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => {
                 saveApiKey('gemini', geminiKey);
                 notify('Clave Gemini guardada localmente.');
               }}
-              className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold text-zinc-100"
+              className="h-10 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-semibold text-zinc-100"
             >
               Guardar
             </button>
@@ -466,9 +466,9 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
               type="button"
               disabled={testingKey === 'gemini'}
               onClick={() => void handleTestGemini()}
-              className="rounded-xl bg-emerald-500/20 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50"
+              className="h-10 rounded-xl bg-emerald-500/20 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50"
             >
-              {testingKey === 'gemini' ? '…' : 'Probar'}
+              {testingKey === 'gemini' ? 'Probando…' : 'Probar conexión'}
             </button>
           </div>
           {keyStatus.gemini && (
@@ -486,21 +486,21 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
           <label className="block text-xs font-medium text-zinc-300">
             USDA FoodData Central API Key (alimentos crudos/básicos)
           </label>
-          <div className="flex gap-2">
-            <input
-              type="password"
-              value={usdaKey}
-              onChange={(e) => setUsdaKey(e.target.value)}
-              placeholder="Tu clave USDA FDC..."
-              className="h-11 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-500"
-            />
+          <input
+            type="password"
+            value={usdaKey}
+            onChange={(e) => setUsdaKey(e.target.value)}
+            placeholder="Tu clave USDA FDC..."
+            className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          />
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => {
                 saveApiKey('usda', usdaKey);
                 notify('Clave USDA guardada localmente.');
               }}
-              className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold text-zinc-100"
+              className="h-10 rounded-xl border border-zinc-700 bg-zinc-800 text-xs font-semibold text-zinc-100"
             >
               Guardar
             </button>
@@ -508,9 +508,9 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
               type="button"
               disabled={testingKey === 'usda'}
               onClick={() => void handleTestUsda()}
-              className="rounded-xl bg-emerald-500/20 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50"
+              className="h-10 rounded-xl bg-emerald-500/20 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30 disabled:opacity-50"
             >
-              {testingKey === 'usda' ? '…' : 'Probar'}
+              {testingKey === 'usda' ? 'Probando…' : 'Probar conexión'}
             </button>
           </div>
           {keyStatus.usda && (

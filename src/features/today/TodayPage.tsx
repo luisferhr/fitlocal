@@ -310,7 +310,7 @@ export function TodayPage({ date, profile, onNavigate }: TodayPageProps) {
               }
             }}
             placeholder="Ej. 14000"
-            className="h-12 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
           />
           <button
             type="button"
@@ -320,18 +320,18 @@ export function TodayPage({ date, profile, onNavigate }: TodayPageProps) {
                 !(dailyLog?.stepsClosed ?? false),
               )
             }
-            className={`flex h-12 shrink-0 items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition-colors active:scale-95 ${
+            className={`flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-colors active:scale-95 ${
               dailyLog?.stepsClosed
                 ? 'border border-zinc-700 bg-zinc-800 text-zinc-200'
                 : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
             }`}
           >
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
             {dailyLog?.stepsClosed ? 'Reabrir' : 'Cerrar día'}
           </button>
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex gap-1.5">
             {[1000, 2500].map((inc) => (
               <button

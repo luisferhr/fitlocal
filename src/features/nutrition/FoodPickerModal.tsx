@@ -383,26 +383,31 @@ export function FoodPickerModal({
               <label className="text-xs font-semibold text-zinc-300">
                 Cantidad (gramos)
               </label>
-              <div className="mt-1.5 flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  step={5}
-                  value={selectedFood.grams}
-                  onChange={(e) =>
-                    setSelectedFood({
-                      ...selectedFood,
-                      grams: Math.max(1, Number(e.target.value) || 0),
-                    })
-                  }
-                  className="h-12 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
-                />
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                step={5}
+                value={selectedFood.grams}
+                onChange={(e) =>
+                  setSelectedFood({
+                    ...selectedFood,
+                    grams: Math.max(1, Number(e.target.value) || 0),
+                  })
+                }
+                className="mt-1.5 h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
+              />
+              <div className="mt-2 grid grid-cols-4 gap-1.5">
                 {[100, 150, 200, 300].map((g) => (
                   <button
                     key={g}
                     type="button"
                     onClick={() => setSelectedFood({ ...selectedFood, grams: g })}
-                    className="h-12 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 text-xs font-semibold text-zinc-300 hover:border-emerald-500/40"
+                    className={`h-10 rounded-xl border text-xs font-semibold ${
+                      selectedFood.grams === g
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                        : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-emerald-500/40'
+                    }`}
                   >
                     {g}g
                   </button>
@@ -735,12 +740,12 @@ export function FoodPickerModal({
                         value={barcode}
                         onChange={(e) => setBarcode(e.target.value)}
                         placeholder="Ej. 7802900001234"
-                        className="h-10 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm tabular-nums text-zinc-100"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm tabular-nums text-zinc-100"
                       />
                       <button
                         type="button"
                         onClick={() => void handleBarcodeSearch()}
-                        className="h-10 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-zinc-100"
+                        className="h-10 shrink-0 rounded-xl bg-zinc-800 px-3 text-xs font-bold text-zinc-100"
                       >
                         Buscar
                       </button>
@@ -750,7 +755,7 @@ export function FoodPickerModal({
                           scanning ? stopCamera() : void startBarcodeCamera()
                         }
                         aria-label="Escanear código de barras"
-                        className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300"
                       >
                         <Camera className="h-4 w-4" />
                       </button>
@@ -776,12 +781,12 @@ export function FoodPickerModal({
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Buscar producto envasado (ej. yogurt griego)…"
-                      className="h-11 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100"
                     />
                     <button
                       type="submit"
                       disabled={loading}
-                      className="h-11 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 disabled:opacity-50"
+                      className="h-11 shrink-0 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 disabled:opacity-50"
                     >
                       {loading ? '…' : 'Buscar'}
                     </button>
@@ -804,12 +809,12 @@ export function FoodPickerModal({
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Ej. chicken breast raw, white rice cooked…"
-                      className="h-11 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100"
                     />
                     <button
                       type="submit"
                       disabled={loading}
-                      className="h-11 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 disabled:opacity-50"
+                      className="h-11 shrink-0 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 disabled:opacity-50"
                     >
                       {loading ? '…' : 'Buscar'}
                     </button>
