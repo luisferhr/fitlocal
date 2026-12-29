@@ -7,12 +7,14 @@ import {
 import { getLogicalDateKey } from '../domain/logicalDate';
 import { db } from './dexie';
 
+const ROUTINE_SYNC_FLAG = 'fitlocal_user_routine_v14_synced';
+
 let seedPromise: Promise<void> | null = null;
 
 /**
  * Idempotent database initialization:
- * Seeds default profile (38y, 174cm, 78kg, 23% BF, 2030 kcal, 208g P, 14k steps, 04:00 cutoff),
- * baseline exercises, editable Push/Pull/Legs templates, starter foods, and initial weight measurement.
+ * Seeds default profile, exercise catalog, PULL / PIERNAS / PUSH routines,
+ * starter foods, and applies one-time routine catalog upgrade for existing installs.
  */
 export function ensureDatabaseSeeded(): Promise<void> {
   if (!seedPromise) {
@@ -26,6 +28,9 @@ export function ensureDatabaseSeeded(): Promise<void> {
 
 async function runSeed(): Promise<void> {
   const nowIso = new Date().toISOString();
+  const needsRoutineSync =
+    typeof window !== 'undefined' &&
+    window.localStorage.getItem(ROUTINE_SYNC_FLAG) !== 'true';
 
   await db.transaction(
     'rw',
@@ -57,12 +62,12 @@ async function runSeed(): Promise<void> {
       }
 
       const exerciseCount = await db.exercises.count();
-      if (exerciseCount === 0) {
+      if (exerciseCount === 0 || needsRoutineSync) {
         await db.exercises.bulkPut(DEFAULT_EXERCISES);
       }
 
       const templateCount = await db.workoutTemplates.count();
-      if (templateCount === 0) {
+      if (templateCount === 0 || needsRoutineSync) {
         await db.workoutTemplates.bulkPut(createDefaultWorkoutTemplates(nowIso));
       }
 
@@ -72,4 +77,8 @@ async function runSeed(): Promise<void> {
       }
     },
   );
+
+  if (typeof window !== 'undefined' && needsRoutineSync) {
+    window.localStorage.setItem(ROUTINE_SYNC_FLAG, 'true');
+  }
 }
