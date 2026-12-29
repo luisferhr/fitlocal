@@ -685,19 +685,44 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
         </div>
       </section>
 
-      {/* 5. Storage Persistence Info */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-3.5 text-xs text-zinc-400">
-        <div className="flex items-center gap-2 font-semibold text-zinc-200">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          Persistencia IndexedDB:{' '}
-          {storageStatus?.persisted ? 'Protegida' : 'Estándar del navegador'}
+      {/* 5. Storage Persistence Info & App Version */}
+      <section className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-3.5 text-xs text-zinc-400">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-semibold text-zinc-200">
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            Persistencia IndexedDB:{' '}
+            {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
+          </div>
+          <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
+            v1.2
+          </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (
-          <p className="mt-1 text-[11px] text-zinc-500">
+          <p className="text-[11px] text-zinc-500">
             Uso local: {(storageStatus.usageBytes / 1024 / 1024).toFixed(2)} MB de{' '}
             {(storageStatus.quotaBytes / 1024 / 1024).toFixed(0)} MB disponibles.
           </p>
         )}
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.unregister()));
+              }
+              if ('caches' in window) {
+                const keys = await window.caches.keys();
+                await Promise.all(keys.map((k) => window.caches.delete(k)));
+              }
+            } finally {
+              window.location.reload();
+            }
+          }}
+          className="h-9 w-full rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-semibold text-zinc-300 hover:border-zinc-700"
+        >
+          Actualizar versión de la app (conserva tus datos y claves)
+        </button>
       </section>
     </div>
   );

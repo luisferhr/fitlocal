@@ -142,14 +142,15 @@ async function discoverGenerateContentModels(apiKey: string): Promise<string[]> 
       }>;
     };
 
-    const excluded = /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|image-generation|-image$)/i;
+    const excluded =
+      /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|image-generation|-image$|gemini-2\.0|gemini-2\.5-flash$|gemini-2\.5-pro$)/i;
     const valid = (data.models ?? [])
       .filter(
         (m) =>
           m.name &&
           m.supportedGenerationMethods?.includes('generateContent') &&
           /gemini/i.test(m.name) &&
-          !excluded.test(m.name),
+          !excluded.test(m.name.replace(/^models\//, '')),
       )
       .map((m) => m.name!.replace(/^models\//, ''));
 
