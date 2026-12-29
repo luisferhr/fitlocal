@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { db } from './db/dexie';
 import { ensureDatabaseSeeded } from './db/seed';
@@ -24,6 +24,7 @@ export function App() {
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     getLogicalDateKey(new Date(), 4),
   );
+  const lastSyncedCutoffRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +44,15 @@ export function App() {
   const cutoffHour = profile?.dayCutoffHour ?? 4;
   const logicalToday = getLogicalDateKey(new Date(), cutoffHour);
 
+  // Keep selectedDate synchronized when profile loads or dayCutoffHour changes in Settings
+  useEffect(() => {
+    if (!profile) return;
+    if (lastSyncedCutoffRef.current !== profile.dayCutoffHour) {
+      lastSyncedCutoffRef.current = profile.dayCutoffHour;
+      setSelectedDate(getLogicalDateKey(new Date(), profile.dayCutoffHour));
+    }
+  }, [profile?.dayCutoffHour, profile]);
+
   if (!ready || !profile) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-300">
@@ -58,6 +68,7 @@ export function App() {
       onSelectTab={setActiveTab}
       selectedDate={selectedDate}
       logicalToday={logicalToday}
+      dayCutoffHour={cutoffHour}
       onShiftDate={(delta) =>
         setSelectedDate((prev) => shiftDateKey(prev, delta))
       }

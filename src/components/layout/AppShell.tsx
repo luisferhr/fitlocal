@@ -6,7 +6,10 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { formatSpanishDateLabel } from '../../domain/logicalDate';
+import {
+  formatLocalDateKey,
+  formatSpanishDateLabel,
+} from '../../domain/logicalDate';
 import type { AppTab } from '../../domain/types';
 import { BottomNav } from './BottomNav';
 
@@ -15,6 +18,7 @@ interface AppShellProps {
   onSelectTab: (tab: AppTab) => void;
   selectedDate: string;
   logicalToday: string;
+  dayCutoffHour: number;
   onShiftDate: (deltaDays: number) => void;
   onJumpToday: () => void;
   storagePersisted: boolean | null;
@@ -35,12 +39,16 @@ export function AppShell({
   onSelectTab,
   selectedDate,
   logicalToday,
+  dayCutoffHour,
   onShiftDate,
   onJumpToday,
   storagePersisted,
   children,
 }: AppShellProps) {
   const isToday = selectedDate === logicalToday;
+  const calendarToday = formatLocalDateKey(new Date());
+  const inAfterMidnightCutoff =
+    isToday && dayCutoffHour > 0 && logicalToday !== calendarToday;
   const showDateNavigator =
     activeTab === 'today' || activeTab === 'nutrition' || activeTab === 'workout';
 
@@ -91,41 +99,49 @@ export function AppShell({
         </div>
 
         {showDateNavigator && (
-          <div className="mx-auto flex max-w-md items-center justify-between border-t border-zinc-900 px-3 py-2">
-            <button
-              type="button"
-              onClick={() => onShiftDate(-1)}
-              aria-label="Día anterior"
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-zinc-300 active:scale-95 hover:bg-zinc-800"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
+          <div className="mx-auto max-w-md border-t border-zinc-900 px-3 py-2">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => onShiftDate(-1)}
+                aria-label="Día anterior"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-zinc-300 active:scale-95 hover:bg-zinc-800"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
 
-            <button
-              type="button"
-              onClick={onJumpToday}
-              className="flex items-center gap-2 rounded-lg px-3 py-1 text-sm font-semibold capitalize text-zinc-100 hover:bg-zinc-900"
-            >
-              <span>{formatSpanishDateLabel(selectedDate)}</span>
-              {isToday ? (
-                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-400">
-                  Hoy
-                </span>
-              ) : (
-                <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
-                  Ir a hoy
-                </span>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={onJumpToday}
+                className="flex items-center gap-2 rounded-lg px-3 py-1 text-sm font-semibold capitalize text-zinc-100 hover:bg-zinc-900"
+              >
+                <span>{formatSpanishDateLabel(selectedDate)}</span>
+                {isToday ? (
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-400">
+                    Hoy
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
+                    Ir a hoy
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onShiftDate(1)}
-              aria-label="Día siguiente"
-              className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-zinc-300 active:scale-95 hover:bg-zinc-800"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+              <button
+                type="button"
+                onClick={() => onShiftDate(1)}
+                aria-label="Día siguiente"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-900 text-zinc-300 active:scale-95 hover:bg-zinc-800"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+            {inAfterMidnightCutoff && (
+              <p className="mt-1 text-center text-[10px] text-amber-300/90">
+                Jornada nocturna activa (corte {String(dayCutoffHour).padStart(2, '0')}:00 h) · toca › para ir al{' '}
+                {formatSpanishDateLabel(calendarToday)}
+              </p>
+            )}
           </div>
         )}
       </header>
