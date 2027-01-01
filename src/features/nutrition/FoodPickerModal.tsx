@@ -88,6 +88,11 @@ export function FoodPickerModal({
     state: FoodState;
     oilFree: boolean;
     grams: number;
+    qtyText: string;
+    inputMode: 'grams' | 'units';
+    unitGrams: number;
+    unitGramsText: string;
+    unitLabel: string;
     per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number };
     externalRaw?: ExternalFoodResult;
     saveExternalToLibrary: boolean;
@@ -218,14 +223,66 @@ export function FoodPickerModal({
     }
   }
 
+  function inferUnitDefaults(
+    name: string,
+    servingSizeG?: number,
+    servingLabel?: string,
+  ): {
+    defaultMode: 'grams' | 'units';
+    unitGrams: number;
+    unitLabel: string;
+    initialGrams: number;
+  } {
+    const lower = name.toLowerCase();
+    const labelLower = (servingLabel ?? '').toLowerCase();
+    const isCountable =
+      /\b(huevo|eggs?|scoop|whey|rebanada|pan|pl[aá]tano|banana|manzana|naranja|tortilla|galleta|yogur|barra)\b/.test(
+        lower,
+      ) ||
+      /\b(huevo|unidad|scoop|rebanada|pieza|barra)\b/.test(labelLower);
+
+    let unitGrams = servingSizeG && servingSizeG > 0 ? servingSizeG : 100;
+    if (!servingSizeG) {
+      if (/\bhuevo|egg\b/.test(lower)) unitGrams = 60;
+      else if (/\bscoop|whey\b/.test(lower)) unitGrams = 30;
+      else if (/\bpan|rebanada\b/.test(lower)) unitGrams = 30;
+      else if (/\bpl[aá]tano|banana\b/.test(lower)) unitGrams = 120;
+      else if (/\bmanzana|naranja\b/.test(lower)) unitGrams = 150;
+      else if (/\btortilla\b/.test(lower)) unitGrams = 40;
+    }
+
+    const unitLabel = /\bscoop|whey\b/.test(lower) ? 'scoop' : 'unidad';
+    if (isCountable) {
+      return {
+        defaultMode: 'units',
+        unitGrams,
+        unitLabel,
+        initialGrams: unitGrams,
+      };
+    }
+
+    return {
+      defaultMode: 'grams',
+      unitGrams,
+      unitLabel: 'unidad',
+      initialGrams: servingSizeG ?? 100,
+    };
+  }
+
   function selectLocalFood(food: FoodItem) {
+    const u = inferUnitDefaults(food.name, food.servingSizeG, food.servingLabel);
     setSelectedFood({
       foodId: food.id,
       name: food.brand ? `${food.name} (${food.brand})` : food.name,
       source: food.source,
       state: food.state,
       oilFree: food.oilFreeDefault,
-      grams: food.servingSizeG ?? 100,
+      grams: u.initialGrams,
+      qtyText: u.defaultMode === 'units' ? '1' : String(u.initialGrams),
+      inputMode: u.defaultMode,
+      unitGrams: u.unitGrams,
+      unitGramsText: String(u.unitGrams),
+      unitLabel: u.unitLabel,
       per100g: {
         kcal: food.kcalPer100g,
         proteinG: food.proteinPer100g,
@@ -237,12 +294,18 @@ export function FoodPickerModal({
   }
 
   function selectExternalFood(item: ExternalFoodResult) {
+    const u = inferUnitDefaults(item.name, item.servingSizeG);
     setSelectedFood({
       name: item.brand ? `${item.name} (${item.brand})` : item.name,
       source: item.source,
       state: item.state,
       oilFree: true,
-      grams: item.servingSizeG ?? 100,
+      grams: u.initialGrams,
+      qtyText: u.defaultMode === 'units' ? '1' : String(u.initialGrams),
+      inputMode: u.defaultMode,
+      unitGrams: u.unitGrams,
+      unitGramsText: String(u.unitGrams),
+      unitLabel: u.unitLabel,
       per100g: {
         kcal: item.kcalPer100g,
         proteinG: item.proteinPer100g,
@@ -261,7 +324,7 @@ export function FoodPickerModal({
   }
 
   async function confirmAddSelected() {
-    if (!selectedFood) return;
+    if (!selectedFood || selectedFood.grams <= 0) return;
     let foodId = selectedFood.foodId;
 
     if (selectedFood.externalRaw && selectedFood.saveExternalToLibrary) {
@@ -276,7 +339,8 @@ export function FoodPickerModal({
       await repositories.foods.incrementUseCount(foodId);
     }
 
-    const macros = calculateMacrosForGrams(selectedFood.per100g, selectedFood.grams);
+    const grams = Math.max(1, Math.round(selectedFood.grams));
+    const macros = calculateMacrosForGrams(selectedFood.per100g, grams);
     await repositories.meals.addEntry({
       id: crypto.randomUUID(),
       date,
@@ -284,7 +348,7 @@ export function FoodPickerModal({
       blockLabel,
       foodId,
       name: selectedFood.name,
-      grams: selectedFood.grams,
+      grams,
       state: selectedFood.state,
       oilFree: selectedFood.oilFree,
       kcal: macros.kcal,
@@ -417,40 +481,195 @@ export function FoodPickerModal({
               </p>
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-zinc-300">
-                Cantidad (gramos)
-              </label>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                step={5}
-                value={selectedFood.grams}
-                onChange={(e) =>
-                  setSelectedFood({
-                    ...selectedFood,
-                    grams: Math.max(1, Number(e.target.value) || 0),
-                  })
-                }
-                className="mt-1.5 h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
-              />
-              <div className="mt-2 grid grid-cols-4 gap-1.5">
-                {[100, 150, 200, 300].map((g) => (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-zinc-300">
+                  {selectedFood.inputMode === 'grams'
+                    ? 'Cantidad (gramos)'
+                    : `Cantidad (${selectedFood.unitLabel}es)`}
+                </label>
+                <div className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-0.5 text-[11px] font-bold">
                   <button
-                    key={g}
                     type="button"
-                    onClick={() => setSelectedFood({ ...selectedFood, grams: g })}
-                    className={`h-10 rounded-xl border text-xs font-semibold ${
-                      selectedFood.grams === g
-                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                        : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-emerald-500/40'
+                    onClick={() =>
+                      setSelectedFood({
+                        ...selectedFood,
+                        inputMode: 'grams',
+                        qtyText:
+                          selectedFood.grams > 0
+                            ? String(Math.round(selectedFood.grams))
+                            : '',
+                      })
+                    }
+                    className={`rounded-lg px-2.5 py-1 transition-colors ${
+                      selectedFood.inputMode === 'grams'
+                        ? 'bg-emerald-500 text-zinc-950'
+                        : 'text-zinc-400 hover:text-zinc-100'
                     }`}
                   >
-                    {g}g
+                    Gramos (g)
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const units =
+                        selectedFood.unitGrams > 0
+                          ? Math.max(
+                              0.5,
+                              Math.round(
+                                (selectedFood.grams / selectedFood.unitGrams) * 10,
+                              ) / 10,
+                            )
+                          : 1;
+                      setSelectedFood({
+                        ...selectedFood,
+                        inputMode: 'units',
+                        qtyText: String(units),
+                        grams: Math.round(units * selectedFood.unitGrams),
+                      });
+                    }}
+                    className={`rounded-lg px-2.5 py-1 transition-colors ${
+                      selectedFood.inputMode === 'units'
+                        ? 'bg-emerald-500 text-zinc-950'
+                        : 'text-zinc-400 hover:text-zinc-100'
+                    }`}
+                  >
+                    Por {selectedFood.unitLabel}
+                  </button>
+                </div>
               </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  inputMode={selectedFood.inputMode === 'grams' ? 'numeric' : 'decimal'}
+                  min={0}
+                  step={selectedFood.inputMode === 'grams' ? 'any' : '0.5'}
+                  value={selectedFood.qtyText}
+                  onFocus={(e) => {
+                    const el = e.currentTarget;
+                    el.select();
+                    window.setTimeout(() => {
+                      if (document.activeElement === el) el.select();
+                    }, 0);
+                  }}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const parsed = Number(raw);
+                    const nextGrams =
+                      raw.trim() !== '' && Number.isFinite(parsed) && parsed > 0
+                        ? selectedFood.inputMode === 'grams'
+                          ? Math.round(parsed)
+                          : Math.round(parsed * selectedFood.unitGrams)
+                        : 0;
+                    setSelectedFood({
+                      ...selectedFood,
+                      qtyText: raw,
+                      grams: nextGrams,
+                    });
+                  }}
+                  placeholder={selectedFood.inputMode === 'grams' ? 'Ej. 20' : 'Ej. 2'}
+                  className="h-12 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
+                />
+                {selectedFood.inputMode === 'units' && (
+                  <label className="flex shrink-0 items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] text-zinc-400">
+                    <span>c/u</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={selectedFood.unitGramsText}
+                      onFocus={(e) => {
+                        const el = e.currentTarget;
+                        el.select();
+                        window.setTimeout(() => {
+                          if (document.activeElement === el) el.select();
+                        }, 0);
+                      }}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const ug = Number(raw);
+                        const qty = Number(selectedFood.qtyText);
+                        const validUg =
+                          raw.trim() !== '' && Number.isFinite(ug) && ug > 0 ? ug : 0;
+                        const validQty =
+                          selectedFood.qtyText.trim() !== '' &&
+                          Number.isFinite(qty) &&
+                          qty > 0
+                            ? qty
+                            : 0;
+                        setSelectedFood({
+                          ...selectedFood,
+                          unitGramsText: raw,
+                          unitGrams: validUg > 0 ? validUg : selectedFood.unitGrams,
+                          grams:
+                            validUg > 0 && validQty > 0
+                              ? Math.round(validQty * validUg)
+                              : selectedFood.grams,
+                        });
+                      }}
+                      className="h-8 w-12 rounded-lg border border-zinc-700 bg-zinc-950 text-center text-xs font-bold tabular-nums text-zinc-100"
+                    />
+                    <span>g</span>
+                  </label>
+                )}
+              </div>
+
+              {selectedFood.inputMode === 'units' && (
+                <p className="text-[11px] tabular-nums text-emerald-300">
+                  Total: <strong>{selectedFood.grams} g</strong>
+                </p>
+              )}
+
+              {selectedFood.inputMode === 'grams' ? (
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[20, 50, 100, 150, 200].map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() =>
+                        setSelectedFood({
+                          ...selectedFood,
+                          grams: g,
+                          qtyText: String(g),
+                        })
+                      }
+                      className={`h-10 rounded-xl border text-xs font-semibold ${
+                        selectedFood.grams === g
+                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                          : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-emerald-500/40'
+                      }`}
+                    >
+                      {g}g
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[1, 2, 3, 4].map((u) => {
+                    const g = Math.round(u * selectedFood.unitGrams);
+                    return (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() =>
+                          setSelectedFood({
+                            ...selectedFood,
+                            qtyText: String(u),
+                            grams: g,
+                          })
+                        }
+                        className={`h-10 rounded-xl border text-xs font-semibold ${
+                          Number(selectedFood.qtyText) === u
+                            ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                            : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-emerald-500/40'
+                        }`}
+                      >
+                        {u} {u === 1 ? selectedFood.unitLabel : `${selectedFood.unitLabel}es`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div>
@@ -564,8 +783,9 @@ export function FoodPickerModal({
               </button>
               <button
                 type="button"
+                disabled={selectedFood.grams <= 0}
                 onClick={() => void confirmAddSelected()}
-                className="h-12 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 hover:bg-emerald-400"
+                className="h-12 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40"
               >
                 Añadir a {blockLabel}
               </button>

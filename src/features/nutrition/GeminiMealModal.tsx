@@ -251,12 +251,25 @@ export function GeminiMealModal({
                         <span className="text-[10px] text-zinc-400">Gramos</span>
                         <input
                           type="number"
-                          value={it.grams}
-                          onChange={(e) =>
+                          min={0}
+                          value={it.grams > 0 ? it.grams : ''}
+                          onFocus={(e) => {
+                            const el = e.currentTarget;
+                            el.select();
+                            window.setTimeout(() => {
+                              if (document.activeElement === el) el.select();
+                            }, 0);
+                          }}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            const parsed = Number(raw);
                             updateItem(it.id, {
-                              grams: Math.max(1, Number(e.target.value) || 0),
-                            })
-                          }
+                              grams:
+                                raw.trim() !== '' && Number.isFinite(parsed) && parsed > 0
+                                  ? parsed
+                                  : 0,
+                            });
+                          }}
                           className="mt-0.5 h-9 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs font-bold tabular-nums text-zinc-100"
                         />
                       </label>

@@ -7,6 +7,7 @@ import {
   Scale,
   TrendingDown,
   TrendingUp,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
@@ -226,6 +227,42 @@ export function StatsPage({
       avgBalance: avgConsumed - avgBurned,
     };
   }, [calorieSeries]);
+
+  // Daily food & macro intake series
+  const nutritionSeries = useMemo(() => {
+    if (!data) return [];
+    const dates = getDateKeyRange(range.start, range.end);
+    return dates.map((d) => {
+      const dayMeals = data.meals.filter((m) => m.date === d);
+      const kcal = Math.round(dayMeals.reduce((s, m) => s + m.kcal, 0));
+      const proteinG = Math.round(dayMeals.reduce((s, m) => s + m.proteinG, 0));
+      const carbsG = Math.round(dayMeals.reduce((s, m) => s + m.carbsG, 0));
+      const fatG = Math.round(dayMeals.reduce((s, m) => s + m.fatG, 0));
+      return {
+        date: d,
+        shortDate: d.slice(5),
+        kcal,
+        metaKcal: profile.targetKcal,
+        proteina: proteinG,
+        carbs: carbsG,
+        grasa: fatG,
+        comidas: dayMeals.length,
+      };
+    });
+  }, [data, range.start, range.end, profile.targetKcal]);
+
+  const nutritionAverages = useMemo(() => {
+    const active = nutritionSeries.filter((n) => n.kcal > 0);
+    if (active.length === 0) return null;
+    const len = active.length;
+    return {
+      days: len,
+      kcal: Math.round(active.reduce((s, n) => s + n.kcal, 0) / len),
+      proteina: Math.round(active.reduce((s, n) => s + n.proteina, 0) / len),
+      carbs: Math.round(active.reduce((s, n) => s + n.carbs, 0) / len),
+      grasa: Math.round(active.reduce((s, n) => s + n.grasa, 0) / len),
+    };
+  }, [nutritionSeries]);
 
   // Weight + 7-day MA + waist/BF series
   const weightSeries = useMemo(() => {
@@ -615,6 +652,133 @@ export function StatsPage({
                 name="Manten. Base"
                 stroke="#fbbf24"
                 strokeWidth={2}
+                strokeDasharray="4 4"
+                dot={false}
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      {/* 1b. Food & Macronutrients Evolution Chart */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 lg:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
+              <UtensilsCrossed className="h-4 w-4 text-amber-400" />
+              Comidas: Macronutrientes y Calorías
+            </h2>
+            <p className="text-[11px] text-zinc-400">{range.label}</p>
+          </div>
+          {nutritionAverages && (
+            <div className="flex flex-wrap gap-1.5 text-right text-[10px] tabular-nums">
+              <span className="rounded-lg bg-zinc-950 px-2 py-1 font-bold text-zinc-200">
+                {nutritionAverages.kcal} / {profile.targetKcal} kcal
+              </span>
+              <span className="rounded-lg bg-zinc-950 px-2 py-1 font-bold text-emerald-400">
+                P {nutritionAverages.proteina}g
+              </span>
+              <span className="rounded-lg bg-zinc-950 px-2 py-1 font-bold text-sky-400">
+                C {nutritionAverages.carbs}g
+              </span>
+              <span className="rounded-lg bg-zinc-950 px-2 py-1 font-bold text-amber-400">
+                G {nutritionAverages.grasa}g
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 h-60 w-full lg:h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart
+              data={nutritionSeries}
+              margin={{ top: 8, right: 6, left: -18, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+              <XAxis
+                dataKey="shortDate"
+                tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                axisLine={{ stroke: '#3f3f46' }}
+              />
+              <YAxis
+                yAxisId="macros"
+                tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                axisLine={{ stroke: '#3f3f46' }}
+              />
+              <YAxis
+                yAxisId="kcal"
+                orientation="right"
+                hide
+              />
+              <Tooltip
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const row = payload[0].payload as (typeof nutritionSeries)[number];
+                  return (
+                    <div className="rounded-xl border border-zinc-700 bg-zinc-950/95 p-2.5 text-xs shadow-xl">
+                      <p className="font-bold text-zinc-100">
+                        {formatSpanishDateLabel(row.date)}
+                      </p>
+                      <div className="mt-1 space-y-0.5 tabular-nums">
+                        <p className="text-zinc-100">
+                          Comidas: <strong>{row.kcal} kcal</strong>{' '}
+                          <span className="text-zinc-400">(meta {row.metaKcal})</span>
+                        </p>
+                        <p className="text-emerald-400">
+                          Proteína: <strong>{row.proteina} g</strong>
+                        </p>
+                        <p className="text-sky-400">
+                          Carbohidratos: <strong>{row.carbs} g</strong>
+                        </p>
+                        <p className="text-amber-400">
+                          Grasa: <strong>{row.grasa} g</strong>
+                        </p>
+                      </div>
+                    </div>
+                  );
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Bar
+                yAxisId="macros"
+                dataKey="proteina"
+                name="Proteína (g)"
+                stackId="macros"
+                fill="#10b981"
+                radius={[0, 0, 0, 0]}
+              />
+              <Bar
+                yAxisId="macros"
+                dataKey="carbs"
+                name="Carbs (g)"
+                stackId="macros"
+                fill="#38bdf8"
+                radius={[0, 0, 0, 0]}
+              />
+              <Bar
+                yAxisId="macros"
+                dataKey="grasa"
+                name="Grasa (g)"
+                stackId="macros"
+                fill="#f59e0b"
+                radius={[4, 4, 0, 0]}
+              />
+              <Line
+                yAxisId="kcal"
+                type="monotone"
+                dataKey="kcal"
+                name="Kcal comidas"
+                stroke="#f4f4f5"
+                strokeWidth={2}
+                dot={{ r: 2.5 }}
+              />
+              <Line
+                yAxisId="kcal"
+                type="monotone"
+                dataKey="metaKcal"
+                name="Meta kcal"
+                stroke="#fb7185"
+                strokeWidth={1.5}
                 strokeDasharray="4 4"
                 dot={false}
               />

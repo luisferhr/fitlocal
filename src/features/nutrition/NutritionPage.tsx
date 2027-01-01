@@ -544,11 +544,23 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                 <span className="text-[11px] text-zinc-400">Gramos</span>
                 <input
                   type="number"
-                  min={1}
-                  value={editingEntry.entry.grams}
+                  min={0}
+                  value={editingEntry.entry.grams > 0 ? editingEntry.entry.grams : ''}
+                  onFocus={(e) => {
+                    const el = e.currentTarget;
+                    el.select();
+                    window.setTimeout(() => {
+                      if (document.activeElement === el) el.select();
+                    }, 0);
+                  }}
                   onChange={(e) => {
-                    const nextG = Math.max(1, Number(e.target.value) || 0);
-                    if (editingEntry.autoScale && editingEntry.baseGrams > 0) {
+                    const raw = e.target.value;
+                    const parsed = Number(raw);
+                    const nextG =
+                      raw.trim() !== '' && Number.isFinite(parsed) && parsed > 0
+                        ? parsed
+                        : 0;
+                    if (nextG > 0 && editingEntry.autoScale && editingEntry.baseGrams > 0) {
                       const ratio = nextG / editingEntry.baseGrams;
                       setEditingEntry({
                         ...editingEntry,
