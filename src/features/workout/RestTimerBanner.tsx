@@ -17,7 +17,7 @@ export function RestTimerBanner({ timer }: RestTimerBannerProps) {
       : 0;
 
   return (
-    <div className="fixed inset-x-0 bottom-[70px] z-30 mx-auto max-w-md px-3">
+    <div className="fixed inset-x-0 bottom-[calc(4.5rem+var(--fl-safe-bottom,0px))] z-30 mx-auto max-w-md px-3">
       <div
         className={`overflow-hidden rounded-2xl border shadow-xl backdrop-blur-md ${
           timer.finished

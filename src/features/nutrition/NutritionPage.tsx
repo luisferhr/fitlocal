@@ -199,7 +199,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
   const remainingKcal = profile.targetKcal - totals.kcal;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {toast && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200">
           {toast}
@@ -210,11 +210,11 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
       <FastingTimerCard />
 
       {/* Daily Macros Header */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-        <div className="flex items-center justify-between">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-[11px] text-zinc-400">Resumen nutricional</p>
-            <p className="text-xl font-black tabular-nums text-zinc-50">
+            <p className="text-lg font-black tabular-nums text-zinc-50">
               {totals.kcal}{' '}
               <span className="text-xs font-medium text-zinc-400">
                 / {profile.targetKcal} kcal
@@ -222,7 +222,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
             </p>
           </div>
           <span
-            className={`rounded-xl px-2.5 py-1 text-xs font-bold tabular-nums ${
+            className={`shrink-0 rounded-xl px-2.5 py-1 text-xs font-bold tabular-nums ${
               remainingKcal >= 0
                 ? 'bg-emerald-500/15 text-emerald-300'
                 : 'bg-rose-500/15 text-rose-300'
@@ -234,53 +234,53 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-          <div className="rounded-xl bg-zinc-950 p-2">
+        <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-xs">
+          <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5">
             <span className="text-[10px] text-zinc-400">Proteína</span>
-            <p className="font-bold tabular-nums text-emerald-400">
-              {Math.round(totals.proteinG)} / {profile.targetProteinG}g
+            <p className="text-xs font-bold tabular-nums text-emerald-400">
+              {Math.round(totals.proteinG)}/{profile.targetProteinG}g
             </p>
           </div>
-          <div className="rounded-xl bg-zinc-950 p-2">
+          <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5">
             <span className="text-[10px] text-zinc-400">Carbos</span>
-            <p className="font-bold tabular-nums text-sky-400">
-              {Math.round(totals.carbsG)} / {profile.targetCarbsG}g
+            <p className="text-xs font-bold tabular-nums text-sky-400">
+              {Math.round(totals.carbsG)}/{profile.targetCarbsG}g
             </p>
           </div>
-          <div className="rounded-xl bg-zinc-950 p-2">
+          <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5">
             <span className="text-[10px] text-zinc-400">Grasas</span>
-            <p className="font-bold tabular-nums text-amber-400">
-              {Math.round(totals.fatG)} / {profile.targetFatG}g
+            <p className="text-xs font-bold tabular-nums text-amber-400">
+              {Math.round(totals.fatG)}/{profile.targetFatG}g
             </p>
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={() => void handleCopyFromYesterday()}
-            className="flex h-10 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
+            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
           >
-            <Copy className="h-3.5 w-3.5 text-sky-400" />
-            Copiar ayer
+            <Copy className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+            <span className="truncate">Copiar ayer</span>
           </button>
           <button
             type="button"
             onClick={() =>
               setAiTarget({ blockId: 'lunch', blockLabel: 'Almuerzo' })
             }
-            className="flex h-10 items-center justify-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 active:scale-95"
+            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 active:scale-95"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            IA Gemini
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">IA Gemini</span>
           </button>
           <button
             type="button"
             onClick={handleAddSnackBlock}
-            className="flex h-10 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
+            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
           >
-            <Plus className="h-3.5 w-3.5 text-amber-400" />
-            Colación
+            <Plus className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span className="truncate">Colación</span>
           </button>
         </div>
       </section>
@@ -304,27 +304,27 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
         return (
           <section
             key={block.id}
-            className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-3.5"
+            className="rounded-2xl border border-zinc-800 bg-zinc-900/75 p-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="text-sm font-bold text-zinc-100">
+                  <h2 className="truncate text-sm font-bold text-zinc-100">
                     {block.label}
                   </h2>
                   {blockEntries.length > 0 && (
-                    <span className="rounded-full bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-400">
+                    <span className="shrink-0 rounded-full bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-400">
                       {blockEntries.length}
                     </span>
                   )}
                 </div>
                 {blockEntries.length === 0 && (
-                  <p className="text-[11px] tabular-nums text-zinc-500">
+                  <p className="truncate text-[11px] tabular-nums text-zinc-500">
                     Sin registros aún
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 {blockEntries.length > 0 && (
                   <button
                     type="button"
@@ -336,9 +336,9 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                         blockEntries,
                       )
                     }
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-amber-400 hover:border-amber-500/40"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-amber-400 hover:border-amber-500/40"
                   >
-                    <BookmarkPlus className="h-4 w-4" />
+                    <BookmarkPlus className="h-3.5 w-3.5" />
                   </button>
                 )}
                 <button
@@ -347,7 +347,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                   onClick={() =>
                     void handleCopyFromYesterday(block.id, block.label)
                   }
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700"
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
@@ -357,7 +357,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                   onClick={() =>
                     setAiTarget({ blockId: block.id, blockLabel: block.label })
                   }
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                 </button>
@@ -369,9 +369,9 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                       blockLabel: block.label,
                     })
                   }
-                  className="flex h-9 items-center gap-1 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400 active:scale-95"
+                  className="flex h-8 items-center gap-1 rounded-lg bg-emerald-500 px-2.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400 active:scale-95"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   Añadir
                 </button>
               </div>
@@ -500,7 +500,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 sm:items-center">
           <form
             onSubmit={(e) => void handleSaveEditedEntry(e)}
-            className="w-full max-w-md space-y-3 rounded-3xl border border-zinc-800 bg-zinc-950 p-4"
+            className="max-h-[88dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-4 modal-safe-bottom"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-zinc-100">

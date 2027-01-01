@@ -13,6 +13,10 @@ const config: CapacitorConfig = {
       smallIcon: 'ic_stat_fitlocal',
       iconColor: '#10b981',
     },
+    SystemBars: {
+      style: 'DARK',
+      insetsHandling: 'css',
+    },
   },
 };
 

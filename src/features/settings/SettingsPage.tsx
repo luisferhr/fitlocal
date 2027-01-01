@@ -754,7 +754,7 @@ export function SettingsPage({
             {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
           </div>
           <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-            v2.2
+            v2.3
           </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (

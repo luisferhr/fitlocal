@@ -288,7 +288,7 @@ export function AiAssistantModal({
         {/* Input Composer */}
         <form
           onSubmit={handleSubmit}
-          className="border-t border-zinc-800 bg-zinc-950 p-3 safe-bottom"
+          className="border-t border-zinc-800 bg-zinc-950 px-3 pt-3 modal-safe-bottom"
         >
           {imageFile && (
             <div className="mb-2 flex items-center justify-between rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] text-emerald-300">

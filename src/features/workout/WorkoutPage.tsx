@@ -378,7 +378,7 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div className="flex-1 space-y-3 overflow-y-auto p-4 modal-safe-bottom">
               <input
                 type="text"
                 value={editingTemplate.name}

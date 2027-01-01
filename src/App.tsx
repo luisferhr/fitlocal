@@ -74,6 +74,10 @@ function AuthenticatedFitLocal({
     }
   }, [profile?.dayCutoffHour, profile]);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeTab]);
+
   if (!profile) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-300">

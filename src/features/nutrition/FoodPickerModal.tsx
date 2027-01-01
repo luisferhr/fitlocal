@@ -406,7 +406,7 @@ export function FoodPickerModal({
 
         {/* If a food is selected, show Portion & State Configurator */}
         {selectedFood ? (
-          <div className="space-y-4 overflow-y-auto p-4">
+          <div className="space-y-4 overflow-y-auto p-4 modal-safe-bottom">
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5">
               <p className="text-sm font-bold text-zinc-100">{selectedFood.name}</p>
               <p className="mt-0.5 text-[11px] text-zinc-400">
@@ -607,7 +607,7 @@ export function FoodPickerModal({
               })}
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div className="flex-1 space-y-3 overflow-y-auto p-4 modal-safe-bottom">
               {savedNotice && (
                 <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                   {savedNotice}
