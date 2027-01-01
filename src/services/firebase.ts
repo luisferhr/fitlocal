@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  signInWithCredential,
   signInWithPopup,
   signOut,
   type User,
@@ -88,6 +89,34 @@ export async function signInWithGoogle(): Promise<User | null> {
   provider.setCustomParameters({ prompt: 'select_account' });
   const cred = await signInWithPopup(auth, provider);
   return cred.user;
+}
+
+export async function signInWithGoogleReturningTokens(): Promise<{
+  user: User;
+  idToken: string | null;
+  accessToken: string | null;
+}> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(auth, provider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(result);
+  return {
+    user: result.user,
+    idToken: oauthCred?.idToken ?? null,
+    accessToken: oauthCred?.accessToken ?? null,
+  };
+}
+
+export async function signInWithGoogleTokens(
+  idToken?: string | null,
+  accessToken?: string | null,
+): Promise<User> {
+  const credential = GoogleAuthProvider.credential(
+    idToken || null,
+    accessToken || null,
+  );
+  const result = await signInWithCredential(auth, credential);
+  return result.user;
 }
 
 export async function signOutGoogle(): Promise<void> {

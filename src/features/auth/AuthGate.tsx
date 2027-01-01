@@ -1,5 +1,6 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
+  ArrowRight,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -21,11 +22,20 @@ import {
   subscribeOwnAccessRequest,
   type AccessRequestRecord,
 } from '../../services/accessControl';
+import {
+  consumePendingNativeAuth,
+  isNativeAndroid,
+  openNativeExternalAuth,
+  subscribeNativeAuthCallback,
+  type NativeAuthPayload,
+} from '../../services/androidBackground';
 import { setApiKeyUserScope } from '../../services/apiKeys';
 import {
   auth,
   isAdminUser,
   signInWithGoogle,
+  signInWithGoogleReturningTokens,
+  signInWithGoogleTokens,
   signOutGoogle,
 } from '../../services/firebase';
 
@@ -39,12 +49,122 @@ interface AuthGateProps {
 }
 
 const LIVE_WEB_URL = 'https://luisferhr.github.io/fitlocal/';
+const APK_LOGIN_BRIDGE_URL = `${LIVE_WEB_URL}?apk_login=1`;
 
 function getOfflineGrantKey(uid: string): string {
   return `fitlocal_offline_grant_${uid}`;
 }
 
 export function AuthGate({ children }: AuthGateProps) {
+  const isApkBridgeMode =
+    typeof window !== 'undefined' &&
+    !isNativeAndroid() &&
+    new URLSearchParams(window.location.search).get('apk_login') === '1';
+
+  if (isApkBridgeMode) {
+    return <ApkBrowserAuthBridge />;
+  }
+
+  return <MainAuthGate>{children}</MainAuthGate>;
+}
+
+/**
+ * Rendered in Chrome Custom Tab when launched from FitLocal Android APK (?apk_login=1).
+ * Runs Google Sign-In in real Chrome (avoiding Android WebView popup freeze/disallowed_useragent)
+ * and redirects back to the APK via com.fitlocal.app://auth-callback#...
+ */
+function ApkBrowserAuthBridge() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
+  const [signedEmail, setSignedEmail] = useState<string | null>(null);
+
+  async function handleStartApkSignIn() {
+    setError(null);
+    setLoading(true);
+    try {
+      const { user, idToken, accessToken } =
+        await signInWithGoogleReturningTokens();
+      if (!idToken && !accessToken) {
+        throw new Error('No se recibieron credenciales de Google.');
+      }
+      const hashParts: string[] = [];
+      if (idToken) hashParts.push(`id_token=${encodeURIComponent(idToken)}`);
+      if (accessToken) {
+        hashParts.push(`access_token=${encodeURIComponent(accessToken)}`);
+      }
+      const callbackUrl = `com.fitlocal.app://auth-callback#${hashParts.join('&')}`;
+      setSignedEmail(user.email ?? null);
+      setDeepLinkUrl(callbackUrl);
+      window.location.href = callbackUrl;
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo completar el inicio de sesión con Google.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-zinc-950 px-5 py-8 text-zinc-50">
+      <div className="w-full max-w-sm space-y-5 rounded-3xl border border-zinc-800 bg-zinc-900/90 p-6 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/35">
+          <span className="text-xl font-black text-emerald-400">FL</span>
+        </div>
+        <div>
+          <h1 className="text-lg font-black text-zinc-50">
+            Conectar cuenta a FitLocal APK
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            Inicia sesión con tu cuenta de Google en Chrome y volverás
+            automáticamente a la app instalada.
+          </p>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            {error}
+          </div>
+        )}
+
+        {deepLinkUrl ? (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+              Sesión iniciada como <strong>{signedEmail}</strong>. Si la app no se
+              abrió sola, toca el botón abajo:
+            </div>
+            <a
+              href={deepLinkUrl}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950"
+            >
+              <span>Volver a FitLocal APK</span>
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void handleStartApkSignIn()}
+            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-zinc-50 text-sm font-bold text-zinc-950 hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-50"
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <GoogleIcon />
+            )}
+            <span>{loading ? 'Conectando…' : 'Continuar con Google'}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MainAuthGate({ children }: AuthGateProps) {
   const [authLoading, setAuthLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [checkingAccess, setCheckingAccess] = useState(false);
@@ -59,7 +179,6 @@ export function AuthGate({ children }: AuthGateProps) {
   const [showBrowserFallback, setShowBrowserFallback] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
-  // Access request state for non-approved users
   const [myRequest, setMyRequest] = useState<AccessRequestRecord | null>(null);
   const [requestMsg, setRequestMsg] = useState('');
   const [submittingReq, setSubmittingReq] = useState(false);
@@ -72,12 +191,75 @@ export function AuthGate({ children }: AuthGateProps) {
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthLoading(false);
-      if (!firebaseUser) {
+      if (firebaseUser) {
+        setSigningIn(false);
+      } else {
         setAccessState({ allowed: false, isAdmin: false, dbReady: false });
         setMyRequest(null);
       }
     });
     return () => unsub();
+  }, []);
+
+  // Native Android APK: receive Google OAuth tokens back from Chrome Custom Tab
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+
+    let inFlight = false;
+    let lastTokenKey = '';
+
+    async function applyNativeTokens(payload: NativeAuthPayload) {
+      if (!payload.idToken && !payload.accessToken) return;
+      const tokenKey = `${payload.idToken ?? ''}:${payload.accessToken ?? ''}`;
+      if (inFlight || tokenKey === lastTokenKey) return;
+      inFlight = true;
+      lastTokenKey = tokenKey;
+      setAuthError(null);
+      setSigningIn(true);
+      try {
+        await signInWithGoogleTokens(payload.idToken, payload.accessToken);
+      } catch (err) {
+        lastTokenKey = '';
+        setAuthError(
+          `No se pudo completar el inicio de sesión en Android: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      } finally {
+        inFlight = false;
+        setSigningIn(false);
+      }
+    }
+
+    const checkPending = async () => {
+      const pending = await consumePendingNativeAuth();
+      if (pending) {
+        await applyNativeTokens(pending);
+      } else if (!inFlight) {
+        // If user cancelled Custom Tab and returned to the app, stop the spinner
+        setSigningIn(false);
+      }
+    };
+
+    const unsubListener = subscribeNativeAuthCallback((payload) => {
+      void applyNativeTokens(payload);
+    });
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible') {
+        void checkPending();
+      }
+    };
+
+    void checkPending();
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    return () => {
+      unsubListener();
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
   }, []);
 
   async function verifyAccess(targetUser: User) {
@@ -105,7 +287,6 @@ export function AuthGate({ children }: AuthGateProps) {
         setAccessState({ allowed: false, isAdmin: false, dbReady: false });
       }
     } catch (err) {
-      // Allow previously approved user to use their local data when offline at the gym
       const hadOfflineGrant =
         admin ||
         window.localStorage.getItem(getOfflineGrantKey(targetUser.uid)) ===
@@ -144,7 +325,6 @@ export function AuthGate({ children }: AuthGateProps) {
     void verifyAccess(user);
   }, [user?.uid]);
 
-  // Listen to own access request when authenticated but not yet allowed
   useEffect(() => {
     if (!user || accessState.allowed || checkingAccess) return;
     const unsub = subscribeOwnAccessRequest(user.uid, (req) => {
@@ -159,6 +339,23 @@ export function AuthGate({ children }: AuthGateProps) {
   async function handleGoogleLogin() {
     setAuthError(null);
     setSigningIn(true);
+
+    // Native Android APK: launch real Chrome Custom Tab instead of WebView popup
+    if (isNativeAndroid()) {
+      try {
+        await openNativeExternalAuth(APK_LOGIN_BRIDGE_URL);
+      } catch (err) {
+        setSigningIn(false);
+        setShowBrowserFallback(true);
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo abrir Google Chrome para iniciar sesión.',
+        );
+      }
+      return;
+    }
+
     try {
       await signInWithGoogle();
     } catch (err) {
@@ -197,7 +394,9 @@ export function AuthGate({ children }: AuthGateProps) {
     try {
       await submitAccessRequest(user, requestMsg);
       setRequestMsg('');
-      setReqFeedback('Solicitud enviada. El administrador podrá aprobarla desde su panel.');
+      setReqFeedback(
+        'Solicitud enviada. El administrador podrá aprobarla desde su panel.',
+      );
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : 'No se pudo enviar la solicitud.',
@@ -207,8 +406,10 @@ export function AuthGate({ children }: AuthGateProps) {
     }
   }
 
-  // 1. Initial Auth/Access loading state
-  if (authLoading || (user && (checkingAccess || (accessState.allowed && !accessState.dbReady)))) {
+  if (
+    authLoading ||
+    (user && (checkingAccess || (accessState.allowed && !accessState.dbReady)))
+  ) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-zinc-950 px-6 text-center text-zinc-300">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/30">
@@ -221,11 +422,11 @@ export function AuthGate({ children }: AuthGateProps) {
     );
   }
 
-  // 2. Unauthenticated Login Screen
   if (!user) {
     const isCapacitorLocal =
       typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' ||
+      (isNativeAndroid() ||
+        window.location.hostname === 'localhost' ||
         window.location.protocol === 'capacitor:');
     const standaloneUrl =
       typeof window !== 'undefined' &&
@@ -279,24 +480,7 @@ export function AuthGate({ children }: AuthGateProps) {
             {signingIn ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
-                />
-              </svg>
+              <GoogleIcon />
             )}
             <span>{signingIn ? 'Conectando…' : 'Continuar con Google'}</span>
           </button>
@@ -317,7 +501,6 @@ export function AuthGate({ children }: AuthGateProps) {
     );
   }
 
-  // 3. Authenticated but NOT yet approved by Admin
   if (!accessState.allowed) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center bg-zinc-950 px-5 py-8 text-zinc-50">
@@ -358,7 +541,9 @@ export function AuthGate({ children }: AuthGateProps) {
                 Solicitud pendiente de aprobación
               </div>
               {myRequest.message && (
-                <p className="text-zinc-300">Mensaje: &ldquo;{myRequest.message}&rdquo;</p>
+                <p className="text-zinc-300">
+                  Mensaje: &ldquo;{myRequest.message}&rdquo;
+                </p>
               )}
               <button
                 type="button"
@@ -392,7 +577,10 @@ export function AuthGate({ children }: AuthGateProps) {
           )}
 
           {(!myRequest || myRequest.status === 'pending') && (
-            <form onSubmit={(e) => void handleSendRequest(e)} className="space-y-2.5">
+            <form
+              onSubmit={(e) => void handleSendRequest(e)}
+              className="space-y-2.5"
+            >
               <textarea
                 rows={2}
                 maxLength={240}
@@ -441,6 +629,28 @@ export function AuthGate({ children }: AuthGateProps) {
     );
   }
 
-  // 4. Authenticated & Approved (Admin or Invited User)
   return <>{children({ user, isAdmin: accessState.isAdmin })}</>;
+}
+
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
+      />
+    </svg>
+  );
 }

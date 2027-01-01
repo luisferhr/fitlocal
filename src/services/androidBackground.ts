@@ -1,17 +1,71 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+
+export interface NativeAuthPayload {
+  idToken?: string;
+  accessToken?: string;
+}
 
 interface KeepAlivePlugin {
   startService(): Promise<{ running: boolean }>;
   stopService(): Promise<{ running: boolean }>;
   getStatus(): Promise<{ running: boolean; ignoringBatteryOptimizations: boolean }>;
   requestIgnoreBatteryOptimizations(): Promise<{ requested: boolean }>;
+  openExternalAuth(options: { url: string }): Promise<{ opened: boolean }>;
+  consumePendingAuth(): Promise<{
+    hasAuth: boolean;
+    idToken?: string;
+    accessToken?: string;
+  }>;
+  addListener(
+    eventName: 'authCallback',
+    listenerFunc: (payload: NativeAuthPayload) => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 const KeepAlive = registerPlugin<KeepAlivePlugin>('KeepAlive');
 
 export function isNativeAndroid(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
+export async function openNativeExternalAuth(url: string): Promise<void> {
+  await KeepAlive.openExternalAuth({ url });
+}
+
+export async function consumePendingNativeAuth(): Promise<NativeAuthPayload | null> {
+  if (!isNativeAndroid()) return null;
+  try {
+    const res = await KeepAlive.consumePendingAuth();
+    if (!res.hasAuth) return null;
+    return {
+      idToken: res.idToken || undefined,
+      accessToken: res.accessToken || undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeNativeAuthCallback(
+  onAuth: (payload: NativeAuthPayload) => void,
+): () => void {
+  if (!isNativeAndroid()) return () => {};
+  let handle: PluginListenerHandle | null = null;
+  let cancelled = false;
+  KeepAlive.addListener('authCallback', (payload) => {
+    if (!cancelled) onAuth(payload);
+  }).then((h) => {
+    if (cancelled) {
+      void h.remove();
+    } else {
+      handle = h;
+    }
+  });
+  return () => {
+    cancelled = true;
+    if (handle) void handle.remove();
+  };
 }
 
 export async function getBackgroundStatus(): Promise<{
@@ -84,7 +138,6 @@ export async function sendTestLocalNotification(): Promise<boolean> {
       return false;
     }
   }
-  // Browser Web Notification fallback
   if (typeof window !== 'undefined' && 'Notification' in window) {
     const perm = await Notification.requestPermission();
     if (perm === 'granted') {
