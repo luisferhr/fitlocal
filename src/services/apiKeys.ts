@@ -1,7 +1,19 @@
-const STORAGE_KEYS = {
-  gemini: 'fitlocal_api_key_gemini',
-  usda: 'fitlocal_api_key_usda',
-} as const;
+let activeScopePrefix = '';
+
+export function setApiKeyUserScope(uid: string | null, isAdmin: boolean): void {
+  if (!uid || isAdmin) {
+    activeScopePrefix = '';
+  } else {
+    activeScopePrefix = `u_${uid}_`;
+  }
+}
+
+function getStorageKeys() {
+  return {
+    gemini: `fitlocal_${activeScopePrefix}api_key_gemini`,
+    usda: `fitlocal_${activeScopePrefix}api_key_usda`,
+  };
+}
 
 export interface ApiKeysState {
   geminiApiKey: string;
@@ -12,16 +24,17 @@ export function getStoredApiKeys(): ApiKeysState {
   if (typeof window === 'undefined') {
     return { geminiApiKey: '', usdaApiKey: '' };
   }
+  const keys = getStorageKeys();
   return {
-    geminiApiKey: window.localStorage.getItem(STORAGE_KEYS.gemini) ?? '',
-    usdaApiKey: window.localStorage.getItem(STORAGE_KEYS.usda) ?? '',
+    geminiApiKey: window.localStorage.getItem(keys.gemini) ?? '',
+    usdaApiKey: window.localStorage.getItem(keys.usda) ?? '',
   };
 }
 
 export function saveApiKey(provider: 'gemini' | 'usda', value: string): void {
   if (typeof window === 'undefined') return;
   const trimmed = value.trim();
-  const key = STORAGE_KEYS[provider];
+  const key = getStorageKeys()[provider];
   if (trimmed) {
     window.localStorage.setItem(key, trimmed);
   } else {
@@ -31,6 +44,7 @@ export function saveApiKey(provider: 'gemini' | 'usda', value: string): void {
 
 export function clearAllApiKeys(): void {
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(STORAGE_KEYS.gemini);
-  window.localStorage.removeItem(STORAGE_KEYS.usda);
+  const keys = getStorageKeys();
+  window.localStorage.removeItem(keys.gemini);
+  window.localStorage.removeItem(keys.usda);
 }

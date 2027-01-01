@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import type { User } from 'firebase/auth';
 import { useEffect, useRef, useState } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { db } from './db/dexie';
-import { ensureDatabaseSeeded } from './db/seed';
 import {
   requestStoragePersistence,
   type StoragePersistenceStatus,
@@ -10,6 +10,7 @@ import {
 import { getLogicalDateKey, shiftDateKey } from './domain/logicalDate';
 import type { AppTab } from './domain/types';
 import { AiAssistantModal } from './features/assistant/AiAssistantModal';
+import { AuthGate } from './features/auth/AuthGate';
 import { MeasurementsPage } from './features/measurements/MeasurementsPage';
 import { NutritionPage } from './features/nutrition/NutritionPage';
 import { SettingsPage } from './features/settings/SettingsPage';
@@ -22,35 +23,47 @@ import {
 } from './services/androidBackground';
 
 export function App() {
-  const [ready, setReady] = useState(false);
+  return (
+    <AuthGate>
+      {({ user, isAdmin }) => (
+        <AuthenticatedFitLocal key={user.uid} user={user} isAdmin={isAdmin} />
+      )}
+    </AuthGate>
+  );
+}
+
+function AuthenticatedFitLocal({
+  user,
+  isAdmin,
+}: {
+  user: User;
+  isAdmin: boolean;
+}) {
   const [activeTab, setActiveTab] = useState<AppTab>('today');
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [storageStatus, setStorageStatus] =
     useState<StoragePersistenceStatus | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
-    getLogicalDateKey(new Date(), 4),
+    getLogicalDateKey(new Date(), isAdmin ? 4 : 0),
   );
   const lastSyncedCutoffRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([ensureDatabaseSeeded(), requestStoragePersistence()]).then(
-      ([, persistence]) => {
-        if (!active) return;
-        setStorageStatus(persistence);
-        setReady(true);
-        if (isNativeAndroid()) {
-          void startBackgroundKeepAlive();
-        }
-      },
-    );
+    requestStoragePersistence().then((persistence) => {
+      if (!active) return;
+      setStorageStatus(persistence);
+      if (isNativeAndroid()) {
+        void startBackgroundKeepAlive();
+      }
+    });
     return () => {
       active = false;
     };
   }, []);
 
-  const profile = useLiveQuery(() => db.userProfile.get('default'), [ready]);
-  const cutoffHour = profile?.dayCutoffHour ?? 4;
+  const profile = useLiveQuery(() => db.userProfile.get('default'), [user.uid]);
+  const cutoffHour = profile?.dayCutoffHour ?? (isAdmin ? 4 : 0);
   const logicalToday = getLogicalDateKey(new Date(), cutoffHour);
 
   useEffect(() => {
@@ -61,11 +74,11 @@ export function App() {
     }
   }, [profile?.dayCutoffHour, profile]);
 
-  if (!ready || !profile) {
+  if (!profile) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-zinc-950 text-zinc-300">
         <div className="h-9 w-9 animate-spin rounded-full border-2 border-zinc-800 border-t-emerald-400" />
-        <p className="text-sm font-medium">Iniciando FitLocal en memoria local…</p>
+        <p className="text-sm font-medium">Cargando tus registros locales…</p>
       </div>
     );
   }
@@ -109,7 +122,12 @@ export function App() {
           />
         )}
         {activeTab === 'settings' && (
-          <SettingsPage profile={profile} storageStatus={storageStatus} />
+          <SettingsPage
+            profile={profile}
+            storageStatus={storageStatus}
+            user={user}
+            isAdmin={isAdmin}
+          />
         )}
       </AppShell>
 

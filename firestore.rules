@@ -1,0 +1,142 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection allowedUsers (ID: lowercase verified email) -> fields:
+//     email: string (required, valid email, == docId, immutable, size <= 320)
+//     active: bool (required)
+//     note: string (optional, size <= 160)
+//     addedBy: string (required, immutable, size <= 128)
+//     createdAt: timestamp (required, immutable)
+//     updatedAt: timestamp (required)
+// - Collection accessRequests (ID: requester uid) -> fields:
+//     uid: string (required, == docId, immutable, size <= 128)
+//     email: string (required, valid email, == verified token email lower, immutable, size <= 320)
+//     displayName: string (optional, size <= 100)
+//     message: string (optional, size <= 240)
+//     status: string (required, 'pending' | 'approved' | 'rejected'; user create locked to 'pending')
+//     createdAt: timestamp (required, immutable)
+//     updatedAt: timestamp (required)
+// Note: All user fitness, nutrition, workout, and body measurement records stay 100% local in per-user IndexedDB; zero health data is stored in Firestore.
+//
+// Access Matrix:
+// - allowedUsers/{emailLower}:
+//     get: admin OR authenticated verified user whose lowercase email == emailLower
+//     list: admin only
+//     create, update, delete: admin only (with schema + immutable field validation)
+// - accessRequests/{userId}:
+//     get: owner (uid == userId) OR admin
+//     list: admin only
+//     create: owner with verified email, status == 'pending', uid == userId, email == token email lower
+//     update: admin (status, updatedAt) OR owner while status == 'pending' (displayName, message, updatedAt only)
+//     delete: owner OR admin
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isAuthenticated()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return hasVerifiedEmail()
+        && request.auth.token.email.lower() == 'hernandezluis.umc@gmail.com';
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 320
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidAllowedUser(data, emailLower) {
+      return data.keys().hasAll(['email', 'active', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'active', 'note', 'addedBy', 'createdAt', 'updatedAt'])
+        && isValidEmail(data.email)
+        && data.email == data.email.lower()
+        && data.email == emailLower
+        && data.active is bool
+        && (!('note' in data) || (data.note is string && data.note.size() <= 160))
+        && data.addedBy is string
+        && data.addedBy.size() > 0
+        && data.addedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccessRequest(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'message', 'status', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.email == data.email.lower()
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 240))
+        && data.status is string
+        && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /allowedUsers/{emailLower} {
+      allow get: if isAdmin()
+        || (hasVerifiedEmail() && request.auth.token.email.lower() == emailLower);
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidAllowedUser(request.resource.data, emailLower)
+        && request.resource.data.addedBy == request.auth.uid;
+
+      allow update: if isAdmin()
+        && isValidAllowedUser(request.resource.data, emailLower)
+        && areImmutableFieldsUnchanged(['email', 'addedBy', 'createdAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    match /accessRequests/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId)
+        && hasVerifiedEmail()
+        && isValidAccessRequest(request.resource.data, userId)
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.status == 'pending';
+
+      allow update: if isValidAccessRequest(request.resource.data, userId)
+        && (
+          (isAdmin()
+            && areImmutableFieldsUnchanged(['uid', 'email', 'createdAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+          ||
+          (isOwner(userId)
+            && hasVerifiedEmail()
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'pending'
+            && areImmutableFieldsUnchanged(['uid', 'email', 'status', 'createdAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'message', 'updatedAt']))
+        );
+
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+  }
+}

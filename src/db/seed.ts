@@ -5,30 +5,35 @@ import {
   DEFAULT_EXERCISES,
 } from '../domain/defaults';
 import { getLogicalDateKey } from '../domain/logicalDate';
-import { db } from './dexie';
+import { db, getActiveDbName } from './dexie';
 
 const ROUTINE_SYNC_FLAG = 'fitlocal_user_routine_v14_synced';
 
-let seedPromise: Promise<void> | null = null;
+const seededDbNames = new Set<string>();
 
 /**
- * Idempotent database initialization:
+ * Idempotent per-database initialization:
  * Seeds default profile, exercise catalog, PULL / PIERNAS / PUSH routines,
- * starter foods, and applies one-time routine catalog upgrade for existing installs.
+ * and starter foods for the currently active user's isolated IndexedDB database.
  */
-export function ensureDatabaseSeeded(): Promise<void> {
-  if (!seedPromise) {
-    seedPromise = runSeed().catch((err) => {
-      seedPromise = null;
-      throw err;
-    });
-  }
-  return seedPromise;
+export async function ensureDatabaseSeeded(options?: {
+  isAdmin?: boolean;
+}): Promise<void> {
+  const dbName = getActiveDbName();
+  if (seededDbNames.has(dbName)) return;
+
+  await runSeed(Boolean(options?.isAdmin));
+  seededDbNames.add(dbName);
 }
 
-async function runSeed(): Promise<void> {
+export function resetSeedCache(): void {
+  seededDbNames.clear();
+}
+
+async function runSeed(isAdmin: boolean): Promise<void> {
   const nowIso = new Date().toISOString();
   const needsRoutineSync =
+    isAdmin &&
     typeof window !== 'undefined' &&
     window.localStorage.getItem(ROUTINE_SYNC_FLAG) !== 'true';
 
@@ -45,6 +50,21 @@ async function runSeed(): Promise<void> {
       const existingProfile = await db.userProfile.get('default');
       if (!existingProfile) {
         const defaultProfile = createDefaultProfile(nowIso);
+        if (!isAdmin) {
+          // Neutral editable starter defaults for invited users
+          defaultProfile.age = 30;
+          defaultProfile.heightCm = 170;
+          defaultProfile.initialWeightKg = 70;
+          defaultProfile.initialBodyFatPct = 20;
+          defaultProfile.targetKcal = 2000;
+          defaultProfile.targetKcalMin = 1900;
+          defaultProfile.targetKcalMax = 2100;
+          defaultProfile.targetProteinG = 150;
+          defaultProfile.targetCarbsG = 210;
+          defaultProfile.targetFatG = 60;
+          defaultProfile.targetSteps = 10000;
+          defaultProfile.dayCutoffHour = 0;
+        }
         await db.userProfile.put(defaultProfile);
 
         const measurementCount = await db.bodyMeasurements.count();
@@ -55,7 +75,7 @@ async function runSeed(): Promise<void> {
             weightKg: defaultProfile.initialWeightKg,
             bodyFatPct: defaultProfile.initialBodyFatPct,
             heightCm: defaultProfile.heightCm,
-            notes: 'Registro inicial preconfigurado',
+            notes: 'Registro inicial (editable en Ajustes)',
             createdAt: nowIso,
           });
         }

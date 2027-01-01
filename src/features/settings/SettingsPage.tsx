@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import type { User as FirebaseUser } from 'firebase/auth';
 import {
   Bell,
   CheckCircle2,
@@ -6,6 +7,7 @@ import {
   Download,
   FileSpreadsheet,
   KeyRound,
+  LogOut,
   Save,
   ShieldCheck,
   Sparkles,
@@ -44,13 +46,22 @@ import {
   exportMeasurementsCsv,
   exportWorkoutsCsv,
 } from '../../services/exportCsv';
+import { signOutGoogle } from '../../services/firebase';
+import { AdminAccessPanel } from '../admin/AdminAccessPanel';
 
 interface SettingsPageProps {
   profile: UserProfile;
   storageStatus: StoragePersistenceStatus | null;
+  user: FirebaseUser;
+  isAdmin: boolean;
 }
 
-export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
+export function SettingsPage({
+  profile,
+  storageStatus,
+  user,
+  isAdmin,
+}: SettingsPageProps) {
   const [form, setForm] = useState<UserProfile>(profile);
   const [profileSaved, setProfileSaved] = useState(false);
 
@@ -251,6 +262,37 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
           {statusMessage}
         </div>
       )}
+
+      {/* 0. Active Account & Sign Out */}
+      <section className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-sm font-bold text-zinc-100">
+              {user.displayName || user.email}
+            </p>
+            {isAdmin && (
+              <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                Admin
+              </span>
+            )}
+          </div>
+          <p className="truncate text-[11px] text-zinc-400">{user.email}</p>
+          <p className="mt-0.5 text-[10px] text-zinc-500">
+            Datos fitness aislados localmente en este dispositivo
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void signOutGoogle()}
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-bold text-zinc-200 hover:border-rose-500/40 hover:text-rose-300"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Salir
+        </button>
+      </section>
+
+      {/* Admin-Only Access Control Panel */}
+      {isAdmin && <AdminAccessPanel adminUid={user.uid} onNotify={notify} />}
 
       {/* 1. Profile & Targets */}
       <form
@@ -712,7 +754,7 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
             {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
           </div>
           <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-            v2.0
+            v2.1
           </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (

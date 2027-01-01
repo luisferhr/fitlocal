@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "AllowedUser": {
+      "title": "AllowedUser",
+      "description": "Admin-managed invite allowlist entry authorizing a verified Google email to access FitLocal. Contains zero fitness/health data.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Lowercase verified Google email address matching the document ID.",
+          "maxLength": 320,
+          "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this email currently has active access to the app."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short admin note identifying the invited person.",
+          "maxLength": 160
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "Admin UID who created this allowlist entry (immutable).",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when the entry was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when the entry was last updated."
+        }
+      },
+      "required": ["email", "active", "addedBy", "createdAt", "updatedAt"]
+    },
+    "AccessRequest": {
+      "title": "AccessRequest",
+      "description": "Self-submitted access request by an authenticated non-invited user awaiting admin approval. Contains zero fitness/health data.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Requester Firebase Auth UID matching the document ID (immutable).",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Requester verified lowercase Google email (immutable).",
+          "maxLength": 320,
+          "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display name from Google profile.",
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "description": "Optional short message from the requester to the admin.",
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "description": "Approval state: pending (on create), approved, or rejected (admin-only transitions).",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when requested (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when last updated."
+        }
+      },
+      "required": ["uid", "email", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/allowedUsers/{emailLower}": {
+      "schema": "AllowedUser",
+      "description": "Invite-only allowlist managed exclusively by the single admin. Each user may only get their own document by verified lowercase email."
+    },
+    "/accessRequests/{userId}": {
+      "schema": "AccessRequest",
+      "description": "Access requests submitted by signed-in unapproved users (doc ID == uid). Admin reviews, approves, or rejects; users only read/manage their own request."
+    }
+  }
+}

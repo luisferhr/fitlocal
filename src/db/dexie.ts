@@ -31,8 +31,8 @@ export class FitLocalDatabase extends Dexie {
   bodyMeasurements!: EntityTable<BodyMeasurement, 'id'>;
   fastingSessions!: EntityTable<FastingSession, 'id'>;
 
-  constructor() {
-    super(FITLOCAL_DB_NAME);
+  constructor(dbName: string = FITLOCAL_DB_NAME) {
+    super(dbName);
 
     this.version(1).stores({
       userProfile: 'id',
@@ -65,4 +65,29 @@ export class FitLocalDatabase extends Dexie {
   }
 }
 
-export const db = new FitLocalDatabase();
+/**
+ * Active per-user IndexedDB instance.
+ * - Admin keeps 'FitLocalDB' so existing local history is preserved seamlessly.
+ * - Every other authorized user gets an isolated 'FitLocalDB_<uid>' database.
+ * Zero fitness data ever leaves the user's device.
+ */
+export let db = new FitLocalDatabase(FITLOCAL_DB_NAME);
+let activeDbName = FITLOCAL_DB_NAME;
+
+export function getActiveDbName(): string {
+  return activeDbName;
+}
+
+export function switchUserDatabase(targetDbName: string): FitLocalDatabase {
+  if (activeDbName === targetDbName) {
+    return db;
+  }
+  try {
+    db.close();
+  } catch {
+    // Ignore close errors
+  }
+  activeDbName = targetDbName;
+  db = new FitLocalDatabase(targetDbName);
+  return db;
+}

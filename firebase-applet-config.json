@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyD6pwk5tyHTTBIRzVqTtNzxjPpkkhXV3W0",
+  "appId": "1:243509407928:web:7eaf63c512f75903ec044d",
+  "authDomain": "phat-tape-plhpf.firebaseapp.com",
+  "messagingSenderId": "243509407928",
+  "projectId": "phat-tape-plhpf",
+  "projectNumber": "243509407928",
+  "storageBucket": "phat-tape-plhpf.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "fitlocal-db"
+}
