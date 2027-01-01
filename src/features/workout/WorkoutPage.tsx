@@ -467,23 +467,42 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
                 .map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between rounded-xl bg-zinc-950 px-3 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-zinc-950 px-3 py-2.5"
                   >
-                    <div>
-                      <p className="text-xs font-bold text-zinc-100">{s.name}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-zinc-100">
+                        {s.name}
+                      </p>
                       <p className="text-[11px] tabular-nums text-zinc-400">
                         {s.totalSets} series · {s.totalVolumeKg.toLocaleString('es-CL')}{' '}
                         kg · {s.durationMin} min · +
                         {Math.round(s.kcalOverride ?? s.estimatedKcal)} kcal
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void repositories.workouts.deleteSession(s.id)}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void repositories.workouts.saveSession({
+                            ...s,
+                            status: 'in_progress',
+                          })
+                        }
+                        aria-label={`Editar sesión ${s.name}`}
+                        className="flex h-8 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 text-[11px] font-semibold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void repositories.workouts.deleteSession(s.id)}
+                        aria-label={`Eliminar sesión ${s.name}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:text-rose-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
             </section>

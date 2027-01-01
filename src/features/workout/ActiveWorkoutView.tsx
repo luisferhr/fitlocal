@@ -368,9 +368,26 @@ export function ActiveWorkoutView({
       10,
       Math.round((Date.now() - new Date(session.startedAt).getTime()) / 60000),
     );
-    setFinishDuration(elapsedMin);
-    setFinishKcalOverride('');
+    setFinishDuration(session.durationMin > 0 ? session.durationMin : elapsedMin);
+    setFinishKcalOverride(
+      session.kcalOverride !== undefined ? String(session.kcalOverride) : '',
+    );
     setShowFinishModal(true);
+  }
+
+  async function handleQuickDurationUpdate(nextMinutes: number) {
+    const clean = Math.max(1, Math.round(nextMinutes) || 1);
+    const estimatedKcal = calculateActivityKcal({
+      durationMin: clean,
+      weightKg: currentWeightKg,
+      met: profile.metValues.weights,
+      intensity: 'moderate',
+    });
+    await repositories.workouts.saveSession({
+      ...session,
+      durationMin: clean,
+      estimatedKcal,
+    });
   }
 
   async function handleFinishSession() {
@@ -391,7 +408,7 @@ export function ActiveWorkoutView({
 
     await repositories.workouts.saveSession({
       ...session,
-      endedAt: new Date().toISOString(),
+      endedAt: session.endedAt ?? new Date().toISOString(),
       durationMin: Math.max(1, finishDuration),
       estimatedKcal,
       kcalOverride:
@@ -429,18 +446,42 @@ export function ActiveWorkoutView({
       {/* Active Session Header */}
       <section className="rounded-2xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/15 via-zinc-900 to-zinc-900 p-4">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
               Sesión en curso
             </span>
-            <h2 className="mt-1 text-base font-black text-zinc-50">
+            <h2 className="mt-1 truncate text-base font-black text-zinc-50">
               {session.name}
             </h2>
             <p className="mt-0.5 text-xs tabular-nums text-zinc-400">
               {completedCount} series listas · {liveVolume.toLocaleString('es-CL')} kg vol
             </p>
+            <div className="mt-2 flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="text-[11px] text-zinc-400">Tiempo (min):</span>
+              <input
+                type="number"
+                min={1}
+                placeholder="Auto"
+                value={session.durationMin > 0 ? session.durationMin : ''}
+                onFocus={(e) => selectInputOnFocus(e.currentTarget)}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (Number.isFinite(val) && val > 0) {
+                    void handleQuickDurationUpdate(val);
+                  } else if (e.target.value === '') {
+                    void repositories.workouts.saveSession({
+                      ...session,
+                      durationMin: 0,
+                    });
+                  }
+                }}
+                aria-label="Duración de la rutina en minutos"
+                className="h-7 w-16 rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-center text-xs font-bold tabular-nums text-zinc-100"
+              />
+            </div>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex shrink-0 gap-1.5">
             <button
               type="button"
               onClick={() => void handleDiscardSession()}
@@ -710,6 +751,7 @@ export function ActiveWorkoutView({
                   type="number"
                   min={1}
                   value={finishDuration}
+                  onFocus={(e) => selectInputOnFocus(e.currentTarget)}
                   onChange={(e) => setFinishDuration(Number(e.target.value) || 1)}
                   className="mt-1 h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-bold tabular-nums text-zinc-100"
                 />
@@ -722,6 +764,7 @@ export function ActiveWorkoutView({
                   type="number"
                   min={0}
                   value={finishKcalOverride}
+                  onFocus={(e) => selectInputOnFocus(e.currentTarget)}
                   onChange={(e) => setFinishKcalOverride(e.target.value)}
                   placeholder={`Auto (~${Math.round(
                     calculateActivityKcal({
