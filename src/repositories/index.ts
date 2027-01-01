@@ -1,6 +1,7 @@
 import { DexieBackupRepository } from './dexie/backupRepo';
 import { DexieCardioRepository } from './dexie/cardioRepo';
 import { DexieDailyLogRepository } from './dexie/dailyLogRepo';
+import { DexieFastingRepository } from './dexie/fastingRepo';
 import { DexieFoodRepository } from './dexie/foodRepo';
 import { DexieMealRepository } from './dexie/mealRepo';
 import { DexieBodyMeasurementRepository } from './dexie/measurementRepo';
@@ -21,6 +22,7 @@ export const repositories: FitLocalRepositories = {
   workouts: new DexieWorkoutRepository(),
   cardio: new DexieCardioRepository(),
   measurements: new DexieBodyMeasurementRepository(),
+  fasting: new DexieFastingRepository(),
   backup: new DexieBackupRepository(),
 };
 

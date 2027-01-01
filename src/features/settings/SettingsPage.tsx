@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Bell,
   CheckCircle2,
   Database,
   Download,
@@ -12,11 +13,25 @@ import {
   Upload,
   User,
 } from 'lucide-react';
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import type { StoragePersistenceStatus } from '../../db/storagePersistence';
 import type { FitLocalBackup, Sex, UserProfile } from '../../domain/types';
 import { repositories } from '../../repositories';
 import type { BackupRestoreMode } from '../../repositories/interfaces';
+import {
+  getBackgroundStatus,
+  isNativeAndroid,
+  requestBatteryOptimizationExemption,
+  sendTestLocalNotification,
+  startBackgroundKeepAlive,
+  stopBackgroundKeepAlive,
+} from '../../services/androidBackground';
 import { getStoredApiKeys, saveApiKey } from '../../services/apiKeys';
 import {
   validateBackupJson,
@@ -685,7 +700,10 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
         </div>
       </section>
 
-      {/* 5. Storage Persistence Info & App Version */}
+      {/* 5. Android Background Service & Notifications */}
+      <BackgroundNotificationsCard onNotify={notify} />
+
+      {/* 6. Storage Persistence Info & App Version */}
       <section className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-3.5 text-xs text-zinc-400">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-semibold text-zinc-200">
@@ -694,7 +712,7 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
             {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
           </div>
           <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-            v1.4
+            v2.0
           </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (
@@ -725,6 +743,112 @@ export function SettingsPage({ profile, storageStatus }: SettingsPageProps) {
         </button>
       </section>
     </div>
+  );
+}
+
+function BackgroundNotificationsCard({
+  onNotify,
+}: {
+  onNotify: (msg: string) => void;
+}) {
+  const [status, setStatus] = useState<{
+    isNative: boolean;
+    running: boolean;
+    ignoringBatteryOptimizations: boolean;
+  }>({
+    isNative: isNativeAndroid(),
+    running: false,
+    ignoringBatteryOptimizations: false,
+  });
+
+  useEffect(() => {
+    void getBackgroundStatus().then(setStatus);
+  }, []);
+
+  async function refresh() {
+    setStatus(await getBackgroundStatus());
+  }
+
+  return (
+    <section className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-100">
+          <Bell className="h-4 w-4 text-emerald-400" />
+          Segundo plano &amp; Notificaciones
+        </h2>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+            status.running
+              ? 'bg-emerald-500/15 text-emerald-300'
+              : 'bg-zinc-800 text-zinc-400'
+          }`}
+        >
+          {status.isNative
+            ? status.running
+              ? 'Servicio activo'
+              : 'Detenido'
+            : 'Modo Web / PWA'}
+        </span>
+      </div>
+
+      <p className="text-xs leading-relaxed text-zinc-400">
+        {status.isNative
+          ? 'Servicio nativo Android (Foreground Service) con reinicio automático al encender el teléfono y exclusión de ahorro de batería para mantener FitLocal siempre activa y lista para notificaciones.'
+          : 'En el APK de Android se activa el servicio permanente en segundo plano (Foreground Service + exclusión de batería). Aquí puedes probar notificaciones del navegador.'}
+      </p>
+
+      {status.isNative && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              if (status.running) {
+                await stopBackgroundKeepAlive();
+                onNotify('Servicio en segundo plano detenido.');
+              } else {
+                await startBackgroundKeepAlive();
+                onNotify('Servicio en segundo plano iniciado.');
+              }
+              await refresh();
+            }}
+            className={`h-10 rounded-xl text-xs font-bold ${
+              status.running
+                ? 'border border-zinc-700 bg-zinc-950 text-zinc-200'
+                : 'bg-emerald-500 text-zinc-950'
+            }`}
+          >
+            {status.running ? 'Detener servicio' : 'Activar segundo plano'}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await requestBatteryOptimizationExemption();
+              setTimeout(() => void refresh(), 1200);
+            }}
+            className="h-10 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300"
+          >
+            {status.ignoringBatteryOptimizations
+              ? 'Batería sin límite ✓'
+              : 'Permitir sin límite'}
+          </button>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={async () => {
+          const ok = await sendTestLocalNotification();
+          onNotify(
+            ok
+              ? 'Notificación de prueba enviada.'
+              : 'Activa el permiso de notificaciones en tu dispositivo.',
+          );
+        }}
+        className="h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 text-xs font-semibold text-zinc-200 hover:border-emerald-500/40"
+      >
+        Enviar notificación de prueba
+      </button>
+    </section>
   );
 }
 

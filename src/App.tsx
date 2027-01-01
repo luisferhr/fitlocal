@@ -9,16 +9,22 @@ import {
 } from './db/storagePersistence';
 import { getLogicalDateKey, shiftDateKey } from './domain/logicalDate';
 import type { AppTab } from './domain/types';
+import { AiAssistantModal } from './features/assistant/AiAssistantModal';
 import { MeasurementsPage } from './features/measurements/MeasurementsPage';
 import { NutritionPage } from './features/nutrition/NutritionPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { StatsPage } from './features/stats/StatsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { WorkoutPage } from './features/workout/WorkoutPage';
+import {
+  isNativeAndroid,
+  startBackgroundKeepAlive,
+} from './services/androidBackground';
 
 export function App() {
   const [ready, setReady] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>('today');
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [storageStatus, setStorageStatus] =
     useState<StoragePersistenceStatus | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() =>
@@ -33,6 +39,9 @@ export function App() {
         if (!active) return;
         setStorageStatus(persistence);
         setReady(true);
+        if (isNativeAndroid()) {
+          void startBackgroundKeepAlive();
+        }
       },
     );
     return () => {
@@ -44,7 +53,6 @@ export function App() {
   const cutoffHour = profile?.dayCutoffHour ?? 4;
   const logicalToday = getLogicalDateKey(new Date(), cutoffHour);
 
-  // Keep selectedDate synchronized when profile loads or dayCutoffHour changes in Settings
   useEffect(() => {
     if (!profile) return;
     if (lastSyncedCutoffRef.current !== profile.dayCutoffHour) {
@@ -63,45 +71,56 @@ export function App() {
   }
 
   return (
-    <AppShell
-      activeTab={activeTab}
-      onSelectTab={setActiveTab}
-      selectedDate={selectedDate}
-      logicalToday={logicalToday}
-      dayCutoffHour={cutoffHour}
-      onShiftDate={(delta) =>
-        setSelectedDate((prev) => shiftDateKey(prev, delta))
-      }
-      onJumpToday={() => setSelectedDate(logicalToday)}
-      storagePersisted={storageStatus?.persisted ?? null}
-    >
-      {activeTab === 'today' && (
-        <TodayPage
-          date={selectedDate}
-          profile={profile}
-          onNavigate={setActiveTab}
-        />
-      )}
-      {activeTab === 'nutrition' && (
-        <NutritionPage date={selectedDate} profile={profile} />
-      )}
-      {activeTab === 'workout' && (
-        <WorkoutPage date={selectedDate} profile={profile} />
-      )}
-      {activeTab === 'measurements' && (
-        <MeasurementsPage logicalToday={logicalToday} profile={profile} />
-      )}
-      {activeTab === 'stats' && (
-        <StatsPage
-          logicalToday={logicalToday}
+    <>
+      <AppShell
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onOpenAssistant={() => setAssistantOpen(true)}
+        selectedDate={selectedDate}
+        logicalToday={logicalToday}
+        dayCutoffHour={cutoffHour}
+        onShiftDate={(delta) =>
+          setSelectedDate((prev) => shiftDateKey(prev, delta))
+        }
+        onJumpToday={() => setSelectedDate(logicalToday)}
+        storagePersisted={storageStatus?.persisted ?? null}
+      >
+        {activeTab === 'today' && (
+          <TodayPage
+            date={selectedDate}
+            profile={profile}
+            onNavigate={setActiveTab}
+          />
+        )}
+        {activeTab === 'nutrition' && (
+          <NutritionPage date={selectedDate} profile={profile} />
+        )}
+        {activeTab === 'workout' && (
+          <WorkoutPage date={selectedDate} profile={profile} />
+        )}
+        {activeTab === 'measurements' && (
+          <MeasurementsPage logicalToday={logicalToday} profile={profile} />
+        )}
+        {activeTab === 'stats' && (
+          <StatsPage
+            logicalToday={logicalToday}
+            selectedDate={selectedDate}
+            profile={profile}
+          />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsPage profile={profile} storageStatus={storageStatus} />
+        )}
+      </AppShell>
+
+      {assistantOpen && (
+        <AiAssistantModal
           selectedDate={selectedDate}
-          profile={profile}
+          logicalToday={logicalToday}
+          onClose={() => setAssistantOpen(false)}
         />
       )}
-      {activeTab === 'settings' && (
-        <SettingsPage profile={profile} storageStatus={storageStatus} />
-      )}
-    </AppShell>
+    </>
   );
 }
 

@@ -4,12 +4,14 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Edit3,
   Flame,
   Plus,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { db } from '../../db/dexie';
 import { CORE_MEAL_BLOCKS } from '../../domain/defaults';
 import { shiftDateKey } from '../../domain/logicalDate';
@@ -20,6 +22,7 @@ import type {
   UserProfile,
 } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { FastingTimerCard } from './FastingTimerCard';
 import { FoodPickerModal } from './FoodPickerModal';
 import { GeminiMealModal } from './GeminiMealModal';
 
@@ -51,6 +54,15 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
   const [aiTarget, setAiTarget] = useState<{
     blockId: MealBlockId;
     blockLabel: string;
+  } | null>(null);
+  const [editingEntry, setEditingEntry] = useState<{
+    entry: MealEntry;
+    baseGrams: number;
+    baseKcal: number;
+    baseP: number;
+    baseC: number;
+    baseF: number;
+    autoScale: boolean;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -114,7 +126,10 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
     const defaultName = `${blockLabel}: ${blockEntries[0].name}${
       blockEntries.length > 1 ? ` +${blockEntries.length - 1}` : ''
     }`;
-    const name = window.prompt('Nombre de la plantilla / comida favorita:', defaultName);
+    const name = window.prompt(
+      'Nombre de la plantilla / comida favorita:',
+      defaultName,
+    );
     if (!name?.trim()) return;
 
     const now = new Date().toISOString();
@@ -151,6 +166,36 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
     setPickerTarget({ blockId: id, blockLabel: label });
   }
 
+  function openEditEntry(entry: MealEntry) {
+    setEditingEntry({
+      entry: { ...entry },
+      baseGrams: Math.max(1, entry.grams),
+      baseKcal: entry.kcal,
+      baseP: entry.proteinG,
+      baseC: entry.carbsG,
+      baseF: entry.fatG,
+      autoScale: true,
+    });
+  }
+
+  async function handleSaveEditedEntry(e: FormEvent) {
+    e.preventDefault();
+    if (!editingEntry) return;
+    const { entry } = editingEntry;
+    await repositories.meals.updateEntry(entry.id, {
+      name: entry.name.trim() || 'Alimento',
+      grams: Math.max(1, Math.round(entry.grams)),
+      state: entry.state,
+      oilFree: entry.oilFree,
+      kcal: Math.max(0, Math.round(entry.kcal)),
+      proteinG: Math.max(0, Math.round(entry.proteinG * 10) / 10),
+      carbsG: Math.max(0, Math.round(entry.carbsG * 10) / 10),
+      fatG: Math.max(0, Math.round(entry.fatG * 10) / 10),
+    });
+    setEditingEntry(null);
+    showToast('Alimento actualizado.');
+  }
+
   const remainingKcal = profile.targetKcal - totals.kcal;
 
   return (
@@ -160,6 +205,9 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
           {toast}
         </div>
       )}
+
+      {/* Intermittent Fasting Timer Card */}
+      <FastingTimerCard />
 
       {/* Daily Macros Header */}
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
@@ -378,7 +426,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                     </>
                   ) : (
                     <>
-                      Ver detalle ({blockEntries.length}{' '}
+                      Ver / editar ({blockEntries.length}{' '}
                       {blockEntries.length === 1 ? 'alimento' : 'alimentos'}){' '}
                       <ChevronDown className="h-3.5 w-3.5" />
                     </>
@@ -414,10 +462,18 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                             </span>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold tabular-nums text-zinc-100">
+                        <div className="flex shrink-0 items-center gap-1">
+                          <span className="mr-1 text-xs font-bold tabular-nums text-zinc-100">
                             {Math.round(entry.kcal)} kcal
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditEntry(entry)}
+                            aria-label="Editar alimento"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-900 hover:text-emerald-300"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() =>
@@ -438,6 +494,185 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
           </section>
         );
       })}
+
+      {/* Edit Logged Meal Entry Modal */}
+      {editingEntry && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3 sm:items-center">
+          <form
+            onSubmit={(e) => void handleSaveEditedEntry(e)}
+            className="w-full max-w-md space-y-3 rounded-3xl border border-zinc-800 bg-zinc-950 p-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-zinc-100">
+                Editar alimento registrado
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingEntry(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-zinc-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <label className="block">
+              <span className="text-[11px] text-zinc-400">Nombre</span>
+              <input
+                type="text"
+                required
+                value={editingEntry.entry.name}
+                onChange={(e) =>
+                  setEditingEntry({
+                    ...editingEntry,
+                    entry: { ...editingEntry.entry, name: e.target.value },
+                  })
+                }
+                className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100"
+              />
+            </label>
+
+            <div className="grid grid-cols-3 gap-2">
+              <label className="block">
+                <span className="text-[11px] text-zinc-400">Gramos</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={editingEntry.entry.grams}
+                  onChange={(e) => {
+                    const nextG = Math.max(1, Number(e.target.value) || 0);
+                    if (editingEntry.autoScale && editingEntry.baseGrams > 0) {
+                      const ratio = nextG / editingEntry.baseGrams;
+                      setEditingEntry({
+                        ...editingEntry,
+                        entry: {
+                          ...editingEntry.entry,
+                          grams: nextG,
+                          kcal: Math.round(editingEntry.baseKcal * ratio),
+                          proteinG:
+                            Math.round(editingEntry.baseP * ratio * 10) / 10,
+                          carbsG:
+                            Math.round(editingEntry.baseC * ratio * 10) / 10,
+                          fatG: Math.round(editingEntry.baseF * ratio * 10) / 10,
+                        },
+                      });
+                    } else {
+                      setEditingEntry({
+                        ...editingEntry,
+                        entry: { ...editingEntry.entry, grams: nextG },
+                      });
+                    }
+                  }}
+                  className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-2.5 text-sm font-bold tabular-nums text-zinc-100"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] text-zinc-400">Estado</span>
+                <select
+                  value={editingEntry.entry.state}
+                  onChange={(e) =>
+                    setEditingEntry({
+                      ...editingEntry,
+                      entry: {
+                        ...editingEntry.entry,
+                        state: e.target.value as FoodState,
+                      },
+                    })
+                  }
+                  className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100"
+                >
+                  <option value="raw">Crudo</option>
+                  <option value="cooked">Cocido</option>
+                  <option value="packaged">Envasado</option>
+                </select>
+              </label>
+
+              <div className="flex flex-col justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingEntry({
+                      ...editingEntry,
+                      entry: {
+                        ...editingEntry.entry,
+                        oilFree: !editingEntry.entry.oilFree,
+                      },
+                    })
+                  }
+                  className={`h-10 rounded-xl border text-[11px] font-semibold ${
+                    editingEntry.entry.oilFree
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                      : 'border-zinc-700 bg-zinc-900 text-zinc-400'
+                  }`}
+                >
+                  {editingEntry.entry.oilFree ? 'Sin aceite' : 'Con aceite'}
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-[11px] text-zinc-400">
+              <input
+                type="checkbox"
+                checked={editingEntry.autoScale}
+                onChange={(e) =>
+                  setEditingEntry({
+                    ...editingEntry,
+                    autoScale: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-emerald-500"
+              />
+              Recalcular macros proporcionalmente al cambiar gramos
+            </label>
+
+            <div className="grid grid-cols-4 gap-2">
+              {(
+                [
+                  { key: 'kcal', label: 'Kcal' },
+                  { key: 'proteinG', label: 'Prot g' },
+                  { key: 'carbsG', label: 'Carbs g' },
+                  { key: 'fatG', label: 'Grasa g' },
+                ] as const
+              ).map((f) => (
+                <label key={f.key} className="block">
+                  <span className="text-[10px] text-zinc-400">{f.label}</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editingEntry.entry[f.key]}
+                    onChange={(e) =>
+                      setEditingEntry({
+                        ...editingEntry,
+                        entry: {
+                          ...editingEntry.entry,
+                          [f.key]: Math.max(0, Number(e.target.value) || 0),
+                        },
+                      })
+                    }
+                    className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-2 text-xs font-bold tabular-nums text-zinc-100"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setEditingEntry(null)}
+                className="h-11 rounded-xl border border-zinc-800 bg-zinc-900 px-4 text-xs font-bold text-zinc-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="h-11 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 hover:bg-emerald-400"
+              >
+                Guardar cambios
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {pickerTarget && (
         <FoodPickerModal

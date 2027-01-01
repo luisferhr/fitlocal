@@ -304,22 +304,23 @@ export function TodayPage({ date, profile, onNavigate }: TodayPageProps) {
             value={stepsInput}
             onChange={(e) => setStepsInput(e.target.value)}
             onBlur={() => {
-              const parsed = Number(stepsInput);
-              if (Number.isFinite(parsed) && parsed !== steps) {
+              const trimmed = stepsInput.trim();
+              const parsed = trimmed === '' ? 0 : Number(trimmed);
+              if (Number.isFinite(parsed) && parsed >= 0) {
                 void saveSteps(parsed);
               }
             }}
-            placeholder="Ej. 14000"
+            placeholder="0"
             className="h-12 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-lg font-bold tabular-nums text-zinc-50 outline-none focus:border-emerald-500"
           />
           <button
             type="button"
-            onClick={() =>
-              void saveSteps(
-                Number(stepsInput) || steps,
-                !(dailyLog?.stepsClosed ?? false),
-              )
-            }
+            onClick={() => {
+              const trimmed = stepsInput.trim();
+              const parsed = trimmed === '' ? 0 : Number(trimmed);
+              const nextSteps = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+              void saveSteps(nextSteps, !(dailyLog?.stepsClosed ?? false));
+            }}
             className={`flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-colors active:scale-95 ${
               dailyLog?.stepsClosed
                 ? 'border border-zinc-700 bg-zinc-800 text-zinc-200'
@@ -332,7 +333,14 @@ export function TodayPage({ date, profile, onNavigate }: TodayPageProps) {
         </div>
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => void saveSteps(0)}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs font-semibold text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 active:scale-95"
+            >
+              0
+            </button>
             {[1000, 2500].map((inc) => (
               <button
                 key={inc}

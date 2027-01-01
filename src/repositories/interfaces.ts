@@ -3,6 +3,7 @@ import type {
   CardioSession,
   DailyLog,
   ExerciseCatalogItem,
+  FastingSession,
   FitLocalBackup,
   FoodItem,
   MealBlockId,
@@ -110,6 +111,13 @@ export interface IBodyMeasurementRepository {
   delete(id: string): Promise<void>;
 }
 
+export interface IFastingRepository {
+  getAll(): Promise<FastingSession[]>;
+  getActive(): Promise<FastingSession | undefined>;
+  save(session: FastingSession): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
 export type BackupRestoreMode = 'replace' | 'merge';
 
 export interface IBackupRepository {
@@ -127,5 +135,6 @@ export interface FitLocalRepositories {
   workouts: IWorkoutRepository;
   cardio: ICardioRepository;
   measurements: IBodyMeasurementRepository;
+  fasting: IFastingRepository;
   backup: IBackupRepository;
 }

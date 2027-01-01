@@ -4,6 +4,7 @@ import {
   Camera,
   Check,
   Database,
+  Edit3,
   Globe,
   Plus,
   ScanBarcode,
@@ -64,8 +65,9 @@ export function FoodPickerModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Create custom local food form
+  // Create or edit custom local food form
   const [showCreateCustom, setShowCreateCustom] = useState(false);
+  const [editingLocalFood, setEditingLocalFood] = useState<FoodItem | null>(null);
   const [customFood, setCustomFood] = useState({
     name: '',
     state: 'raw' as FoodState,
@@ -294,29 +296,64 @@ export function FoodPickerModal({
     onClose();
   }
 
+  function startEditingLocalFood(food: FoodItem) {
+    setEditingLocalFood(food);
+    setCustomFood({
+      name: food.name,
+      state: food.state,
+      oilFreeDefault: food.oilFreeDefault,
+      kcalPer100g: food.kcalPer100g,
+      proteinPer100g: food.proteinPer100g,
+      carbsPer100g: food.carbsPer100g,
+      fatPer100g: food.fatPer100g,
+      servingSizeG: food.servingSizeG ?? 100,
+    });
+    setShowCreateCustom(true);
+  }
+
   async function handleCreateCustomFood(e: FormEvent) {
     e.preventDefault();
     if (!customFood.name.trim()) return;
     const now = new Date().toISOString();
-    const newFood: FoodItem = {
-      id: `local-${crypto.randomUUID()}`,
-      name: customFood.name.trim(),
-      source: 'local',
-      state: customFood.state,
-      oilFreeDefault: customFood.oilFreeDefault,
-      kcalPer100g: Number(customFood.kcalPer100g) || 0,
-      proteinPer100g: Number(customFood.proteinPer100g) || 0,
-      carbsPer100g: Number(customFood.carbsPer100g) || 0,
-      fatPer100g: Number(customFood.fatPer100g) || 0,
-      servingSizeG: Number(customFood.servingSizeG) || 100,
-      isFavorite: true,
-      useCount: 1,
-      createdAt: now,
-      updatedAt: now,
-    };
-    await repositories.foods.upsert(newFood);
+    const savedFood: FoodItem = editingLocalFood
+      ? {
+          ...editingLocalFood,
+          name: customFood.name.trim(),
+          state: customFood.state,
+          oilFreeDefault: customFood.oilFreeDefault,
+          kcalPer100g: Number(customFood.kcalPer100g) || 0,
+          proteinPer100g: Number(customFood.proteinPer100g) || 0,
+          carbsPer100g: Number(customFood.carbsPer100g) || 0,
+          fatPer100g: Number(customFood.fatPer100g) || 0,
+          servingSizeG: Number(customFood.servingSizeG) || 100,
+          updatedAt: now,
+        }
+      : {
+          id: `local-${crypto.randomUUID()}`,
+          name: customFood.name.trim(),
+          source: 'local',
+          state: customFood.state,
+          oilFreeDefault: customFood.oilFreeDefault,
+          kcalPer100g: Number(customFood.kcalPer100g) || 0,
+          proteinPer100g: Number(customFood.proteinPer100g) || 0,
+          carbsPer100g: Number(customFood.carbsPer100g) || 0,
+          fatPer100g: Number(customFood.fatPer100g) || 0,
+          servingSizeG: Number(customFood.servingSizeG) || 100,
+          isFavorite: true,
+          useCount: 1,
+          createdAt: now,
+          updatedAt: now,
+        };
+    await repositories.foods.upsert(savedFood);
+    const wasEditing = Boolean(editingLocalFood);
+    setEditingLocalFood(null);
     setShowCreateCustom(false);
-    selectLocalFood(newFood);
+    if (wasEditing) {
+      setSavedNotice(`"${savedFood.name}" actualizado en tu biblioteca local.`);
+      setTimeout(() => setSavedNotice(null), 2500);
+    } else {
+      selectLocalFood(savedFood);
+    }
   }
 
   async function applyTemplate(tpl: MealTemplate) {
@@ -683,18 +720,18 @@ export function FoodPickerModal({
                     {(localFoods ?? []).map((food) => (
                       <div
                         key={food.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/70 p-3"
+                        className="flex items-center justify-between gap-1.5 rounded-xl border border-zinc-800/80 bg-zinc-900/70 p-3"
                       >
                         <button
                           type="button"
                           onClick={() => selectLocalFood(food)}
-                          className="flex-1 text-left"
+                          className="min-w-0 flex-1 text-left"
                         >
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-semibold text-zinc-100">
+                            <span className="truncate text-sm font-semibold text-zinc-100">
                               {food.name}
                             </span>
-                            <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
+                            <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
                               {STATE_LABELS[food.state]}
                             </span>
                           </div>
@@ -706,11 +743,19 @@ export function FoodPickerModal({
                         </button>
                         <button
                           type="button"
+                          onClick={() => startEditingLocalFood(food)}
+                          aria-label="Editar alimento local"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-emerald-300"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() =>
                             void repositories.foods.toggleFavorite(food.id)
                           }
                           aria-label="Favorito"
-                          className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-800"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-800"
                         >
                           <Star
                             className={`h-4 w-4 ${

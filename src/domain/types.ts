@@ -240,10 +240,29 @@ export interface BodyMeasurement {
   bodyFatPct?: number;
   navyBodyFatPct?: number;
   waistCm?: number;
-  neckCm?: number;
+  bicepsCm?: number;
+  neckCm?: number; // legacy optional field kept for old backups
   heightCm?: number;
+  bmi?: number;
+  muscleMassKg?: number;
+  skeletalMuscleKg?: number;
+  bodyWaterPct?: number;
+  visceralFat?: number;
+  boneMassKg?: number;
+  scaleBmrKcal?: number;
+  fatFreeMassKg?: number;
+  bodyScore?: number;
   notes?: string;
   isDemo?: boolean;
+  createdAt: string;
+}
+
+export interface FastingSession {
+  id: string;
+  startedAt: string; // ISO datetime
+  endedAt?: string; // ISO datetime (undefined while running)
+  targetHours: number;
+  notes?: string;
   createdAt: string;
 }
 
@@ -263,6 +282,7 @@ export interface FitLocalBackup {
     workoutSets: WorkoutSet[];
     cardioSessions: CardioSession[];
     bodyMeasurements: BodyMeasurement[];
+    fastingSessions?: FastingSession[];
   };
 }
 

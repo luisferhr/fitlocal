@@ -16,6 +16,7 @@ export class DexieBackupRepository implements IBackupRepository {
       workoutSets,
       cardioSessions,
       bodyMeasurements,
+      fastingSessions,
     ] = await Promise.all([
       db.userProfile.toArray(),
       db.dailyLogs.toArray(),
@@ -28,6 +29,7 @@ export class DexieBackupRepository implements IBackupRepository {
       db.workoutSets.toArray(),
       db.cardioSessions.toArray(),
       db.bodyMeasurements.toArray(),
+      db.fastingSessions.toArray(),
     ]);
 
     return {
@@ -46,6 +48,7 @@ export class DexieBackupRepository implements IBackupRepository {
         workoutSets,
         cardioSessions,
         bodyMeasurements,
+        fastingSessions,
       },
     };
   }
@@ -66,6 +69,7 @@ export class DexieBackupRepository implements IBackupRepository {
       db.workoutSets,
       db.cardioSessions,
       db.bodyMeasurements,
+      db.fastingSessions,
     ];
 
     await db.transaction('rw', tables, async () => {
@@ -89,6 +93,8 @@ export class DexieBackupRepository implements IBackupRepository {
         await db.cardioSessions.bulkPut(d.cardioSessions);
       if (d.bodyMeasurements?.length)
         await db.bodyMeasurements.bulkPut(d.bodyMeasurements);
+      if (d.fastingSessions?.length)
+        await db.fastingSessions.bulkPut(d.fastingSessions);
     });
   }
 

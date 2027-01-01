@@ -4,6 +4,7 @@ import {
   Settings,
   ShieldCheck,
   ShieldAlert,
+  Sparkles,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
@@ -16,6 +17,7 @@ import { BottomNav } from './BottomNav';
 interface AppShellProps {
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
+  onOpenAssistant: () => void;
   selectedDate: string;
   logicalToday: string;
   dayCutoffHour: number;
@@ -37,6 +39,7 @@ const TAB_TITLES: Record<AppTab, string> = {
 export function AppShell({
   activeTab,
   onSelectTab,
+  onOpenAssistant,
   selectedDate,
   logicalToday,
   dayCutoffHour,
@@ -82,20 +85,32 @@ export function AppShell({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              onSelectTab(activeTab === 'settings' ? 'today' : 'settings')
-            }
-            aria-label="Abrir ajustes"
-            className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95 ${
-              activeTab === 'settings'
-                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
-            }`}
-          >
-            <Settings className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenAssistant}
+              aria-label="Abrir Asistente IA"
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 text-xs font-bold text-emerald-300 transition-colors hover:bg-emerald-500/25 active:scale-95"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>IA</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onSelectTab(activeTab === 'settings' ? 'today' : 'settings')
+              }
+              aria-label="Abrir ajustes"
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors active:scale-95 ${
+                activeTab === 'settings'
+                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
+              }`}
+            >
+              <Settings className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {showDateNavigator && (
