@@ -133,32 +133,33 @@ export function FastingTimerCard() {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {[14, 16, 18, 20].map((h) => (
-            <button
-              key={h}
-              type="button"
-              onClick={() => void updateActiveTarget(h)}
-              className={`rounded-lg px-1.5 py-1 text-[10px] font-bold ${
-                activeGoalHours === h
-                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
-                  : 'bg-zinc-950 text-zinc-400'
-              }`}
-            >
-              {h}h
-            </button>
-          ))}
-          {!activeFast && (
-            <button
-              type="button"
-              onClick={() => void startFast()}
-              className="ml-1 flex h-8 shrink-0 items-center gap-1 rounded-xl bg-emerald-500 px-2.5 text-[11px] font-bold text-zinc-950 hover:bg-emerald-400 active:scale-95"
-            >
-              <Play className="h-3 w-3 fill-current" />
-              Iniciar
-            </button>
-          )}
-        </div>
+        {!activeFast && (
+          <button
+            type="button"
+            onClick={() => void startFast()}
+            className="flex h-8 shrink-0 items-center gap-1 rounded-xl bg-emerald-500 px-3 text-[11px] font-bold text-zinc-950 hover:bg-emerald-400 active:scale-95"
+          >
+            <Play className="h-3 w-3 fill-current" />
+            Iniciar
+          </button>
+        )}
+      </div>
+
+      <div className="mt-2 grid grid-cols-5 gap-1">
+        {[12, 14, 16, 18, 20].map((h) => (
+          <button
+            key={h}
+            type="button"
+            onClick={() => void updateActiveTarget(h)}
+            className={`h-7 rounded-lg text-[11px] font-bold transition-colors ${
+              activeGoalHours === h
+                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                : 'bg-zinc-950 text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            {h}h
+          </button>
+        ))}
       </div>
 
       {activeFast ? (
