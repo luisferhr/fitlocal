@@ -31,7 +31,7 @@ export function BottomNav({ activeTab, onSelectTab }: BottomNavProps) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md safe-bottom"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md safe-bottom lg:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-5 px-1 pt-1.5 pb-1">
         {NAV_ITEMS.map((item) => {

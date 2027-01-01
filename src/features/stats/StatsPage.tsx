@@ -340,9 +340,9 @@ export function StatsPage({
   }, [data, activeExerciseId]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:space-y-5">
       {/* Period Selector */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-1">
+      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-1 lg:max-w-md">
         {(
           [
             { id: 'day', label: 'Día' },
@@ -367,7 +367,7 @@ export function StatsPage({
       </div>
 
       {/* 1. MAIN REQUIRED CHART: Consumed vs Total Burned vs Base Maintenance */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 lg:p-5">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
@@ -395,7 +395,7 @@ export function StatsPage({
           )}
         </div>
 
-        <div className="mt-3 h-64 w-full">
+        <div className="mt-3 h-64 w-full lg:h-80">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={calorieSeries}
@@ -475,337 +475,343 @@ export function StatsPage({
         </div>
       </section>
 
-      {/* 2. Weight Daily vs 7-Day Moving Average + Waist/BF */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-        <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
-          <Scale className="h-4 w-4 text-sky-400" />
-          Peso diario vs. Tendencia móvil 7 días
-        </h2>
-
-        {weightSeries.length < 2 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-400">
-            Registra al menos 2 pesajes en <strong>Medidas</strong> (o carga los
-            datos demo en Ajustes) para visualizar la tendencia.
-          </p>
-        ) : (
-          <>
-            <div className="mt-3 h-52 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={weightSeries}
-                  margin={{ top: 8, right: 6, left: -18, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                  <XAxis
-                    dataKey="shortDate"
-                    tick={{ fill: '#a1a1aa', fontSize: 10 }}
-                  />
-                  <YAxis
-                    domain={['dataMin - 0.5', 'dataMax + 0.5']}
-                    tick={{ fill: '#a1a1aa', fontSize: 10 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#09090b',
-                      borderColor: '#3f3f46',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Line
-                    type="monotone"
-                    dataKey="peso"
-                    name="Peso (kg)"
-                    stroke="#71717a"
-                    strokeWidth={1.5}
-                    dot={{ r: 3, fill: '#e4e4e7' }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="media7d"
-                    name="Media móvil 7d"
-                    stroke="#10b981"
-                    strokeWidth={2.5}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            {weightSeries.some((p) => p.cintura != null || p.grasa != null) && (
-              <div className="mt-4 border-t border-zinc-800 pt-3">
-                <p className="mb-2 text-xs font-semibold text-zinc-300">
-                  Evolución Cintura (cm) y % Grasa
-                </p>
-                <div className="h-44 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={weightSeries}
-                      margin={{ top: 5, right: 6, left: -18, bottom: 0 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                      <XAxis
-                        dataKey="shortDate"
-                        tick={{ fill: '#a1a1aa', fontSize: 10 }}
-                      />
-                      <YAxis
-                        yAxisId="left"
-                        domain={['auto', 'auto']}
-                        tick={{ fill: '#38bdf8', fontSize: 10 }}
-                      />
-                      <YAxis
-                        yAxisId="right"
-                        orientation="right"
-                        domain={['auto', 'auto']}
-                        tick={{ fill: '#fbbf24', fontSize: 10 }}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#09090b',
-                          borderColor: '#3f3f46',
-                          borderRadius: '12px',
-                          fontSize: '12px',
-                        }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: '11px' }} />
-                      <Line
-                        yAxisId="left"
-                        type="monotone"
-                        dataKey="cintura"
-                        name="Cintura (cm)"
-                        stroke="#38bdf8"
-                        strokeWidth={2}
-                        connectNulls
-                      />
-                      <Line
-                        yAxisId="right"
-                        type="monotone"
-                        dataKey="grasa"
-                        name="% Grasa"
-                        stroke="#fbbf24"
-                        strokeWidth={2}
-                        connectNulls
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      {/* 3. Exercise Progression Chart */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-        <div className="flex items-center justify-between gap-2">
+      {/* Secondary Charts: 2-column grid on desktop */}
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+        {/* 2. Weight Daily vs 7-Day Moving Average + Waist/BF */}
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
-            <TrendingUp className="h-4 w-4 text-emerald-400" />
-            Progresión por ejercicio
+            <Scale className="h-4 w-4 text-sky-400" />
+            Peso diario vs. Tendencia móvil 7 días
           </h2>
-        </div>
 
-        {performedExercises.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-400">
-            Completa series en <strong>Entreno</strong> para ver la evolución de
-            peso máximo, 1RM estimado y volumen.
-          </p>
-        ) : (
-          <>
-            <select
-              value={activeExerciseId}
-              onChange={(e) => setSelectedExerciseId(e.target.value)}
-              className="mt-2.5 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-100"
-            >
-              {performedExercises.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-
-            <div className="mt-3 h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart
-                  data={exerciseProgression}
-                  margin={{ top: 8, right: 4, left: -18, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-                  <XAxis
-                    dataKey="shortDate"
-                    tick={{ fill: '#a1a1aa', fontSize: 10 }}
-                  />
-                  <YAxis
-                    yAxisId="kg"
-                    tick={{ fill: '#a1a1aa', fontSize: 10 }}
-                  />
-                  <YAxis
-                    yAxisId="vol"
-                    orientation="right"
-                    tick={{ fill: '#71717a', fontSize: 10 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#09090b',
-                      borderColor: '#3f3f46',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar
-                    yAxisId="vol"
-                    dataKey="volumen"
-                    name="Volumen (kg)"
-                    fill="#3f3f46"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Line
-                    yAxisId="kg"
-                    type="monotone"
-                    dataKey="pesoMax"
-                    name="Peso máx (kg)"
-                    stroke="#38bdf8"
-                    strokeWidth={2}
-                  />
-                  <Line
-                    yAxisId="kg"
-                    type="monotone"
-                    dataKey="e1rm"
-                    name="1RM est. (kg)"
-                    stroke="#10b981"
-                    strokeWidth={2.5}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-          </>
-        )}
-      </section>
-
-      {/* 4. Daily Exercise Summary */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-        <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
-          <Dumbbell className="h-4 w-4 text-sky-400" />
-          Resumen diario de entrenamiento ({range.label})
-        </h2>
-        {dailyWorkoutSummary.length === 0 ? (
-          <p className="mt-2.5 text-xs text-zinc-400">
-            Sin series completadas en este período.
-          </p>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {dailyWorkoutSummary.map((day) => (
-              <div
-                key={day.date}
-                className="rounded-xl border border-zinc-800/80 bg-zinc-950 p-3"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold capitalize text-zinc-100">
-                    {formatSpanishDateLabel(day.date)}
-                  </span>
-                  <span className="font-bold tabular-nums text-emerald-400">
-                    {day.sets} series · {day.volumeKg.toLocaleString('es-CL')} kg
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
-                  {day.exercises.join(' · ')}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 5. Monthly Exercise Summary */}
-      {monthlySummary && (
-        <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
-              <Calendar className="h-4 w-4 text-amber-400" />
-              Resumen mensual ({logicalToday.slice(0, 7)})
-            </h2>
-            <BarChart3 className="h-4 w-4 text-zinc-500" />
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-zinc-950 p-2.5">
-              <span className="text-[10px] text-zinc-400">Sesiones</span>
-              <p className="text-lg font-black tabular-nums text-zinc-50">
-                {monthlySummary.sessionsCount}
-              </p>
-            </div>
-            <div className="rounded-xl bg-zinc-950 p-2.5">
-              <span className="text-[10px] text-zinc-400">Series</span>
-              <p className="text-lg font-black tabular-nums text-emerald-400">
-                {monthlySummary.totalSets}
-              </p>
-            </div>
-            <div className="rounded-xl bg-zinc-950 p-2.5">
-              <span className="text-[10px] text-zinc-400">Volumen</span>
-              <p className="text-sm font-black tabular-nums text-sky-400">
-                {monthlySummary.totalVolumeKg.toLocaleString('es-CL')} kg
-              </p>
-            </div>
-          </div>
-
-          {monthlySummary.muscles.length > 0 && (
-            <div>
-              <p className="mb-1.5 text-[11px] font-semibold text-zinc-300">
-                Volumen por grupo muscular
-              </p>
-              <div className="space-y-1.5">
-                {monthlySummary.muscles.map((m) => {
-                  const maxVol = monthlySummary.muscles[0].volume || 1;
-                  const pct = Math.max(8, Math.round((m.volume / maxVol) * 100));
-                  return (
-                    <div key={m.group} className="space-y-0.5 text-[11px]">
-                      <div className="flex justify-between">
-                        <span className="text-zinc-300">{m.label}</span>
-                        <span className="font-semibold tabular-nums text-zinc-400">
-                          {m.volume.toLocaleString('es-CL')} kg
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                        <div
-                          className="h-full rounded-full bg-emerald-400"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {monthlySummary.topExercises.length > 0 && (
-            <div className="border-t border-zinc-800 pt-2.5">
-              <p className="mb-1.5 text-[11px] font-semibold text-zinc-300">
-                Top ejercicios más frecuentes del mes
-              </p>
-              <div className="space-y-1">
-                {monthlySummary.topExercises.map((ex, i) => (
-                  <div
-                    key={ex.name}
-                    className="flex items-center justify-between rounded-lg bg-zinc-950 px-2.5 py-1.5 text-xs"
+          {weightSeries.length < 2 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-400">
+              Registra al menos 2 pesajes en <strong>Medidas</strong> (o carga los
+              datos demo en Ajustes) para visualizar la tendencia.
+            </p>
+          ) : (
+            <>
+              <div className="mt-3 h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={weightSeries}
+                    margin={{ top: 8, right: 6, left: -18, bottom: 0 }}
                   >
-                    <span className="truncate text-zinc-200">
-                      <span className="mr-1.5 font-bold text-emerald-400">
-                        #{i + 1}
-                      </span>
-                      {ex.name}
+                    <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                    <XAxis
+                      dataKey="shortDate"
+                      tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                    />
+                    <YAxis
+                      domain={['dataMin - 0.5', 'dataMax + 0.5']}
+                      tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#09090b',
+                        borderColor: '#3f3f46',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px' }} />
+                    <Line
+                      type="monotone"
+                      dataKey="peso"
+                      name="Peso (kg)"
+                      stroke="#71717a"
+                      strokeWidth={1.5}
+                      dot={{ r: 3, fill: '#e4e4e7' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="media7d"
+                      name="Media móvil 7d"
+                      stroke="#10b981"
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              {weightSeries.some((p) => p.cintura != null || p.grasa != null) && (
+                <div className="mt-4 border-t border-zinc-800 pt-3">
+                  <p className="mb-2 text-xs font-semibold text-zinc-300">
+                    Evolución Cintura (cm) y % Grasa
+                  </p>
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={weightSeries}
+                        margin={{ top: 5, right: 6, left: -18, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                        <XAxis
+                          dataKey="shortDate"
+                          tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                        />
+                        <YAxis
+                          yAxisId="left"
+                          domain={['auto', 'auto']}
+                          tick={{ fill: '#38bdf8', fontSize: 10 }}
+                        />
+                        <YAxis
+                          yAxisId="right"
+                          orientation="right"
+                          domain={['auto', 'auto']}
+                          tick={{ fill: '#fbbf24', fontSize: 10 }}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#09090b',
+                            borderColor: '#3f3f46',
+                            borderRadius: '12px',
+                            fontSize: '12px',
+                          }}
+                        />
+                        <Legend wrapperStyle={{ fontSize: '11px' }} />
+                        <Line
+                          yAxisId="left"
+                          type="monotone"
+                          dataKey="cintura"
+                          name="Cintura (cm)"
+                          stroke="#38bdf8"
+                          strokeWidth={2}
+                          connectNulls
+                        />
+                        <Line
+                          yAxisId="right"
+                          type="monotone"
+                          dataKey="grasa"
+                          name="% Grasa"
+                          stroke="#fbbf24"
+                          strokeWidth={2}
+                          connectNulls
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* 3. Exercise Progression Chart */}
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
+              <TrendingUp className="h-4 w-4 text-emerald-400" />
+              Progresión por ejercicio
+            </h2>
+          </div>
+
+          {performedExercises.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-zinc-800 p-4 text-center text-xs text-zinc-400">
+              Completa series en <strong>Entreno</strong> para ver la evolución de
+              peso máximo, 1RM estimado y volumen.
+            </p>
+          ) : (
+            <>
+              <select
+                value={activeExerciseId}
+                onChange={(e) => setSelectedExerciseId(e.target.value)}
+                className="mt-2.5 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-100"
+              >
+                {performedExercises.map((ex) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.name}
+                  </option>
+                ))}
+              </select>
+
+              <div className="mt-3 h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart
+                    data={exerciseProgression}
+                    margin={{ top: 8, right: 4, left: -18, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                    <XAxis
+                      dataKey="shortDate"
+                      tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                    />
+                    <YAxis
+                      yAxisId="kg"
+                      tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                    />
+                    <YAxis
+                      yAxisId="vol"
+                      orientation="right"
+                      tick={{ fill: '#71717a', fontSize: 10 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#09090b',
+                        borderColor: '#3f3f46',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px' }} />
+                    <Bar
+                      yAxisId="vol"
+                      dataKey="volumen"
+                      name="Volumen (kg)"
+                      fill="#3f3f46"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Line
+                      yAxisId="kg"
+                      type="monotone"
+                      dataKey="pesoMax"
+                      name="Peso máx (kg)"
+                      stroke="#38bdf8"
+                      strokeWidth={2}
+                    />
+                    <Line
+                      yAxisId="kg"
+                      type="monotone"
+                      dataKey="e1rm"
+                      name="1RM est. (kg)"
+                      stroke="#10b981"
+                      strokeWidth={2.5}
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* Daily & Monthly Summaries: 2-column grid on desktop */}
+      <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+        {/* 4. Daily Exercise Summary */}
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
+            <Dumbbell className="h-4 w-4 text-sky-400" />
+            Resumen diario de entrenamiento ({range.label})
+          </h2>
+          {dailyWorkoutSummary.length === 0 ? (
+            <p className="mt-2.5 text-xs text-zinc-400">
+              Sin series completadas en este período.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-2">
+              {dailyWorkoutSummary.map((day) => (
+                <div
+                  key={day.date}
+                  className="rounded-xl border border-zinc-800/80 bg-zinc-950 p-3"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold capitalize text-zinc-100">
+                      {formatSpanishDateLabel(day.date)}
                     </span>
-                    <span className="shrink-0 tabular-nums text-zinc-400">
-                      {ex.sets} series
+                    <span className="font-bold tabular-nums text-emerald-400">
+                      {day.sets} series · {day.volumeKg.toLocaleString('es-CL')} kg
                     </span>
                   </div>
-                ))}
-              </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">
+                    {day.exercises.join(' · ')}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
         </section>
-      )}
+
+        {/* 5. Monthly Exercise Summary */}
+        {monthlySummary && (
+          <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
+                <Calendar className="h-4 w-4 text-amber-400" />
+                Resumen mensual ({logicalToday.slice(0, 7)})
+              </h2>
+              <BarChart3 className="h-4 w-4 text-zinc-500" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-zinc-950 p-2.5">
+                <span className="text-[10px] text-zinc-400">Sesiones</span>
+                <p className="text-lg font-black tabular-nums text-zinc-50">
+                  {monthlySummary.sessionsCount}
+                </p>
+              </div>
+              <div className="rounded-xl bg-zinc-950 p-2.5">
+                <span className="text-[10px] text-zinc-400">Series</span>
+                <p className="text-lg font-black tabular-nums text-emerald-400">
+                  {monthlySummary.totalSets}
+                </p>
+              </div>
+              <div className="rounded-xl bg-zinc-950 p-2.5">
+                <span className="text-[10px] text-zinc-400">Volumen</span>
+                <p className="text-sm font-black tabular-nums text-sky-400">
+                  {monthlySummary.totalVolumeKg.toLocaleString('es-CL')} kg
+                </p>
+              </div>
+            </div>
+
+            {monthlySummary.muscles.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold text-zinc-300">
+                  Volumen por grupo muscular
+                </p>
+                <div className="space-y-1.5">
+                  {monthlySummary.muscles.map((m) => {
+                    const maxVol = monthlySummary.muscles[0].volume || 1;
+                    const pct = Math.max(8, Math.round((m.volume / maxVol) * 100));
+                    return (
+                      <div key={m.group} className="space-y-0.5 text-[11px]">
+                        <div className="flex justify-between">
+                          <span className="text-zinc-300">{m.label}</span>
+                          <span className="font-semibold tabular-nums text-zinc-400">
+                            {m.volume.toLocaleString('es-CL')} kg
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                          <div
+                            className="h-full rounded-full bg-emerald-400"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {monthlySummary.topExercises.length > 0 && (
+              <div className="border-t border-zinc-800 pt-2.5">
+                <p className="mb-1.5 text-[11px] font-semibold text-zinc-300">
+                  Top ejercicios más frecuentes del mes
+                </p>
+                <div className="space-y-1">
+                  {monthlySummary.topExercises.map((ex, i) => (
+                    <div
+                      key={ex.name}
+                      className="flex items-center justify-between rounded-lg bg-zinc-950 px-2.5 py-1.5 text-xs"
+                    >
+                      <span className="truncate text-zinc-200">
+                        <span className="mr-1.5 font-bold text-emerald-400">
+                          #{i + 1}
+                        </span>
+                        {ex.name}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-zinc-400">
+                        {ex.sets} series
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

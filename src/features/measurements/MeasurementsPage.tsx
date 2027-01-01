@@ -284,98 +284,103 @@ export function MeasurementsPage({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Top KPI Cards */}
-      <section className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
-          <p className="text-[11px] font-medium text-zinc-400">Peso actual</p>
-          <p className="mt-1 text-2xl font-black tabular-nums text-zinc-50">
-            {latest
-              ? `${latest.weightKg.toFixed(1)} kg`
-              : `${profile.initialWeightKg} kg`}
-          </p>
-          {weightDelta !== null ? (
-            <p
-              className={`mt-1 inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums ${
-                weightDelta <= 0 ? 'text-emerald-400' : 'text-amber-400'
-              }`}
-            >
-              {weightDelta <= 0 ? (
-                <TrendingDown className="h-3.5 w-3.5" />
-              ) : (
-                <TrendingUp className="h-3.5 w-3.5" />
-              )}
-              {weightDelta > 0 ? '+' : ''}
-              {weightDelta} kg vs anterior
+    <div className="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+      {/* Left Column on Desktop: KPIs + Evolution Chart + Weekly Deficit */}
+      <div className="space-y-4 lg:col-span-7">
+        {/* Top KPI Cards */}
+        <section className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
+            <p className="text-[11px] font-medium text-zinc-400">Peso actual</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-zinc-50">
+              {latest
+                ? `${latest.weightKg.toFixed(1)} kg`
+                : `${profile.initialWeightKg} kg`}
             </p>
-          ) : (
-            <p className="mt-1 text-[11px] text-zinc-500">Sin registro previo</p>
-          )}
-        </div>
+            {weightDelta !== null ? (
+              <p
+                className={`mt-1 inline-flex items-center gap-1 text-[11px] font-semibold tabular-nums ${
+                  weightDelta <= 0 ? 'text-emerald-400' : 'text-amber-400'
+                }`}
+              >
+                {weightDelta <= 0 ? (
+                  <TrendingDown className="h-3.5 w-3.5" />
+                ) : (
+                  <TrendingUp className="h-3.5 w-3.5" />
+                )}
+                {weightDelta > 0 ? '+' : ''}
+                {weightDelta} kg vs anterior
+              </p>
+            ) : (
+              <p className="mt-1 text-[11px] text-zinc-500">Sin registro previo</p>
+            )}
+          </div>
 
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
-          <p className="text-[11px] font-medium text-zinc-400">Media móvil 7d</p>
-          <p className="mt-1 text-2xl font-black tabular-nums text-emerald-400">
-            {latestMa7 !== null ? `${latestMa7.toFixed(2)} kg` : '—'}
-          </p>
-          <p className="mt-1 text-[11px] text-zinc-400">
-            Grasa:{' '}
-            <span className="font-semibold text-zinc-200">
-              {latest?.bodyFatPct ?? profile.initialBodyFatPct}%
-            </span>
-            {latest?.bicepsCm ? ` · Bíc. ${latest.bicepsCm} cm` : ''}
-          </p>
-        </div>
-      </section>
-
-      {/* Interactive Measurements Evolution Chart */}
-      <MeasurementsChartCard
-        measurements={measurements ?? []}
-        logicalToday={logicalToday}
-      />
-
-      {/* Weekly Deficit vs Real Weight Change */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-          Déficit promedio 7 días vs. cambio real
-        </h2>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
-          <div className="rounded-xl bg-zinc-950 p-3">
-            <span className="text-zinc-400">Balance medio / día</span>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-zinc-100">
-              {weeklyDeficitStats?.avgDailyBalance != null
-                ? `${Math.round(weeklyDeficitStats.avgDailyBalance)} kcal`
-                : 'Sin datos'}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
+            <p className="text-[11px] font-medium text-zinc-400">Media móvil 7d</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-emerald-400">
+              {latestMa7 !== null ? `${latestMa7.toFixed(2)} kg` : '—'}
             </p>
-            <p className="text-[11px] text-zinc-500">
-              {weeklyDeficitStats?.projectedWeeklyKg != null
-                ? `Teórico: ${weeklyDeficitStats.projectedWeeklyKg > 0 ? '+' : ''}${weeklyDeficitStats.projectedWeeklyKg.toFixed(2)} kg/sem`
-                : 'Registra comidas para calcular'}
+            <p className="mt-1 text-[11px] text-zinc-400">
+              Grasa:{' '}
+              <span className="font-semibold text-zinc-200">
+                {latest?.bodyFatPct ?? profile.initialBodyFatPct}%
+              </span>
+              {latest?.bicepsCm ? ` · Bíc. ${latest.bicepsCm} cm` : ''}
             </p>
           </div>
-          <div className="rounded-xl bg-zinc-950 p-3">
-            <span className="text-zinc-400">Cambio real (7d)</span>
-            <p
-              className={`mt-0.5 text-lg font-bold tabular-nums ${
-                actualWeekDelta !== null && actualWeekDelta <= 0
-                  ? 'text-emerald-400'
-                  : 'text-zinc-100'
-              }`}
-            >
-              {actualWeekDelta !== null
-                ? `${actualWeekDelta > 0 ? '+' : ''}${actualWeekDelta.toFixed(2)} kg`
-                : '—'}
-            </p>
-            <p className="text-[11px] text-zinc-500">
-              Meta: -{profile.weeklyFatLossMinKg} a -{profile.weeklyFatLossMaxKg}{' '}
-              kg/sem
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Add Measurement Form + AI Body Scan Reader */}
-      <form
+        {/* Interactive Measurements Evolution Chart */}
+        <MeasurementsChartCard
+          measurements={measurements ?? []}
+          logicalToday={logicalToday}
+        />
+
+        {/* Weekly Deficit vs Real Weight Change */}
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            Déficit promedio 7 días vs. cambio real
+          </h2>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+            <div className="rounded-xl bg-zinc-950 p-3">
+              <span className="text-zinc-400">Balance medio / día</span>
+              <p className="mt-0.5 text-lg font-bold tabular-nums text-zinc-100">
+                {weeklyDeficitStats?.avgDailyBalance != null
+                  ? `${Math.round(weeklyDeficitStats.avgDailyBalance)} kcal`
+                  : 'Sin datos'}
+              </p>
+              <p className="text-[11px] text-zinc-500">
+                {weeklyDeficitStats?.projectedWeeklyKg != null
+                  ? `Teórico: ${weeklyDeficitStats.projectedWeeklyKg > 0 ? '+' : ''}${weeklyDeficitStats.projectedWeeklyKg.toFixed(2)} kg/sem`
+                  : 'Registra comidas para calcular'}
+              </p>
+            </div>
+            <div className="rounded-xl bg-zinc-950 p-3">
+              <span className="text-zinc-400">Cambio real (7d)</span>
+              <p
+                className={`mt-0.5 text-lg font-bold tabular-nums ${
+                  actualWeekDelta !== null && actualWeekDelta <= 0
+                    ? 'text-emerald-400'
+                    : 'text-zinc-100'
+                }`}
+              >
+                {actualWeekDelta !== null
+                  ? `${actualWeekDelta > 0 ? '+' : ''}${actualWeekDelta.toFixed(2)} kg`
+                  : '—'}
+              </p>
+              <p className="text-[11px] text-zinc-500">
+                Meta: -{profile.weeklyFatLossMinKg} a -{profile.weeklyFatLossMaxKg}{' '}
+                kg/sem
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Right Column on Desktop: Form + Historical List */}
+      <div className="space-y-4 lg:col-span-5">
+        {/* Add Measurement Form + AI Body Scan Reader */}
+        <form
         onSubmit={(e) => void handleSubmit(e)}
         className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4"
       >
@@ -689,6 +694,7 @@ export function MeasurementsPage({
           })}
         </div>
       </section>
+      </div>
     </div>
   );
 }

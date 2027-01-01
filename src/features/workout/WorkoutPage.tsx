@@ -152,7 +152,7 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
   return (
     <div className="space-y-4">
       {/* Sub-navigation: Fuerza vs Cardio Híbrido */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1">
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-1 lg:max-w-md">
         <button
           type="button"
           onClick={() => setSubTab('strength')}
@@ -222,7 +222,7 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
             {showNewExercise && (
               <form
                 onSubmit={(e) => void handleCreateCustomExercise(e)}
-                className="space-y-2 rounded-2xl border border-emerald-500/30 bg-zinc-900 p-3.5"
+                className="space-y-2 rounded-2xl border border-emerald-500/30 bg-zinc-900 p-3.5 lg:max-w-lg"
               >
                 <p className="text-xs font-bold text-emerald-300">
                   Nuevo ejercicio al catálogo
@@ -259,13 +259,13 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
               </form>
             )}
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 lg:grid lg:grid-cols-3 lg:items-stretch lg:gap-4 lg:space-y-0">
               {(templates ?? []).map((tpl) => {
                 const exMap = new Map((exercises ?? []).map((e) => [e.id, e.name]));
                 return (
                   <div
                     key={tpl.id}
-                    className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4"
+                    className="flex flex-col rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -282,17 +282,17 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
                         type="button"
                         onClick={() => setEditingTemplate(tpl)}
                         aria-label="Editar rutina"
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-100"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-100"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
-                    <ul className="mt-2.5 space-y-1 text-xs text-zinc-400">
+                    <ul className="mt-2.5 flex-1 space-y-1 text-xs text-zinc-400">
                       {tpl.exercises.map((item, idx) => (
                         <li
                           key={`${item.exerciseId}-${idx}`}
-                          className="flex items-center justify-between"
+                          className="flex items-center justify-between gap-2"
                         >
                           <span className="truncate">
                             {exMap.get(item.exerciseId) ?? item.exerciseId}
@@ -367,7 +367,7 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
       {/* Template Editor Modal */}
       {editingTemplate && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center">
-          <div className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-zinc-800 bg-zinc-950 sm:rounded-3xl">
+          <div className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-zinc-800 bg-zinc-950 sm:rounded-3xl lg:max-w-xl">
             <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
               <h3 className="text-sm font-bold text-zinc-100">Editar rutina</h3>
               <button

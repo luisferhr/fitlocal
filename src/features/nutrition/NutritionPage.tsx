@@ -199,93 +199,99 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
   const remainingKcal = profile.targetKcal - totals.kcal;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:space-y-5">
       {toast && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200">
           {toast}
         </div>
       )}
 
-      {/* Intermittent Fasting Timer Card */}
-      <FastingTimerCard />
-
-      {/* Daily Macros Header */}
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[11px] text-zinc-400">Resumen nutricional</p>
-            <p className="text-lg font-black tabular-nums text-zinc-50">
-              {totals.kcal}{' '}
-              <span className="text-xs font-medium text-zinc-400">
-                / {profile.targetKcal} kcal
-              </span>
-            </p>
-          </div>
-          <span
-            className={`shrink-0 rounded-xl px-2.5 py-1 text-xs font-bold tabular-nums ${
-              remainingKcal >= 0
-                ? 'bg-emerald-500/15 text-emerald-300'
-                : 'bg-rose-500/15 text-rose-300'
-            }`}
-          >
-            {remainingKcal >= 0
-              ? `Restan ${remainingKcal}`
-              : `+${Math.abs(remainingKcal)} extra`}
-          </span>
+      {/* Top Row: Fasting Timer + Daily Macros Summary side-by-side on desktop */}
+      <div className="space-y-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-5 lg:space-y-0">
+        <div className="lg:order-2 lg:col-span-5">
+          {/* Intermittent Fasting Timer Card */}
+          <FastingTimerCard />
         </div>
 
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-xs">
-          <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5">
-            <span className="text-[10px] text-zinc-400">Proteína</span>
-            <p className="text-xs font-bold tabular-nums text-emerald-400">
-              {Math.round(totals.proteinG)}/{profile.targetProteinG}g
-            </p>
+        {/* Daily Macros Header */}
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 lg:order-1 lg:col-span-7 lg:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] text-zinc-400">Resumen nutricional</p>
+              <p className="text-lg font-black tabular-nums text-zinc-50 lg:text-xl">
+                {totals.kcal}{' '}
+                <span className="text-xs font-medium text-zinc-400">
+                  / {profile.targetKcal} kcal
+                </span>
+              </p>
+            </div>
+            <span
+              className={`shrink-0 rounded-xl px-2.5 py-1 text-xs font-bold tabular-nums ${
+                remainingKcal >= 0
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-rose-500/15 text-rose-300'
+              }`}
+            >
+              {remainingKcal >= 0
+                ? `Restan ${remainingKcal}`
+                : `+${Math.abs(remainingKcal)} extra`}
+            </span>
           </div>
-          <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5">
-            <span className="text-[10px] text-zinc-400">Carbos</span>
-            <p className="text-xs font-bold tabular-nums text-sky-400">
-              {Math.round(totals.carbsG)}/{profile.targetCarbsG}g
-            </p>
-          </div>
-          <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5">
-            <span className="text-[10px] text-zinc-400">Grasas</span>
-            <p className="text-xs font-bold tabular-nums text-amber-400">
-              {Math.round(totals.fatG)}/{profile.targetFatG}g
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-          <button
-            type="button"
-            onClick={() => void handleCopyFromYesterday()}
-            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
-          >
-            <Copy className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-            <span className="truncate">Copiar ayer</span>
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setAiTarget({ blockId: 'lunch', blockLabel: 'Almuerzo' })
-            }
-            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 active:scale-95"
-          >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">IA Gemini</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleAddSnackBlock}
-            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
-          >
-            <Plus className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <span className="truncate">Colación</span>
-          </button>
-        </div>
-      </section>
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-xs lg:gap-2.5">
+            <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5 lg:py-2">
+              <span className="text-[10px] text-zinc-400">Proteína</span>
+              <p className="text-xs font-bold tabular-nums text-emerald-400 lg:text-sm">
+                {Math.round(totals.proteinG)}/{profile.targetProteinG}g
+              </p>
+            </div>
+            <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5 lg:py-2">
+              <span className="text-[10px] text-zinc-400">Carbos</span>
+              <p className="text-xs font-bold tabular-nums text-sky-400 lg:text-sm">
+                {Math.round(totals.carbsG)}/{profile.targetCarbsG}g
+              </p>
+            </div>
+            <div className="rounded-xl bg-zinc-950 px-1.5 py-1.5 lg:py-2">
+              <span className="text-[10px] text-zinc-400">Grasas</span>
+              <p className="text-xs font-bold tabular-nums text-amber-400 lg:text-sm">
+                {Math.round(totals.fatG)}/{profile.targetFatG}g
+              </p>
+            </div>
+          </div>
 
-      {/* Meal Blocks */}
+          <div className="mt-2.5 grid grid-cols-3 gap-1.5 lg:gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyFromYesterday()}
+              className="flex h-9 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
+            >
+              <Copy className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+              <span className="truncate">Copiar ayer</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setAiTarget({ blockId: 'lunch', blockLabel: 'Almuerzo' })
+              }
+              className="flex h-9 items-center justify-center gap-1 rounded-xl border border-emerald-500/35 bg-emerald-500/15 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">IA Gemini</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAddSnackBlock}
+              className="flex h-9 items-center justify-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 text-[11px] font-bold text-zinc-200 hover:border-zinc-700 active:scale-95"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span className="truncate">Colación</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Meal Blocks: stacked on mobile, 2-column grid on desktop */}
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
       {allBlocks.map((block) => {
         const blockEntries = (entries ?? []).filter(
           (e) => e.blockId === block.id,
@@ -494,6 +500,7 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
           </section>
         );
       })}
+      </div>
 
       {/* Edit Logged Meal Entry Modal */}
       {editingEntry && (

@@ -101,6 +101,8 @@ function AuthenticatedFitLocal({
         }
         onJumpToday={() => setSelectedDate(logicalToday)}
         storagePersisted={storageStatus?.persisted ?? null}
+        userEmail={user.email}
+        isAdmin={isAdmin}
       >
         {activeTab === 'today' && (
           <TodayPage

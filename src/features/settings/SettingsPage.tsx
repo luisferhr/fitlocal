@@ -256,15 +256,15 @@ export function SettingsPage({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
       {statusMessage && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-200 lg:col-span-12">
           {statusMessage}
         </div>
       )}
 
       {/* 0. Active Account & Sign Out */}
-      <section className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5">
+      <section className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5 lg:col-span-12">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <p className="truncate text-sm font-bold text-zinc-100">
@@ -291,11 +291,13 @@ export function SettingsPage({
         </button>
       </section>
 
-      {/* Admin-Only Access Control Panel */}
-      {isAdmin && <AdminAccessPanel adminUid={user.uid} onNotify={notify} />}
+      {/* Left Column on Desktop: Admin Access + Profile/Targets/METs */}
+      <div className="space-y-4 lg:col-span-7">
+        {/* Admin-Only Access Control Panel */}
+        {isAdmin && <AdminAccessPanel adminUid={user.uid} onNotify={notify} />}
 
-      {/* 1. Profile & Targets */}
-      <form
+        {/* 1. Profile & Targets */}
+        <form
         onSubmit={(e) => void handleSaveProfile(e)}
         className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4"
       >
@@ -482,7 +484,10 @@ export function SettingsPage({
           Guardar perfil y objetivos
         </button>
       </form>
+      </div>
 
+      {/* Right Column on Desktop: API Keys, Backup, Demo, Notifications & Storage */}
+      <div className="space-y-4 lg:col-span-5">
       {/* 2. Local API Keys */}
       <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
         <div className="flex items-center gap-2">
@@ -754,7 +759,7 @@ export function SettingsPage({
             {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
           </div>
           <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-            v2.5
+            v2.6
           </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (
@@ -784,6 +789,7 @@ export function SettingsPage({
           Actualizar versión de la app (conserva tus datos y claves)
         </button>
       </section>
+      </div>
     </div>
   );
 }
