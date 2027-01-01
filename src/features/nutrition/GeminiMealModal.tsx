@@ -2,6 +2,7 @@ import { Camera, Check, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
 import type { FoodState, MealBlockId, MealEntry } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 import {
   analyzeMealWithGemini,
   type AiDetectedFood,
@@ -259,22 +260,22 @@ export function GeminiMealModal({
                           className="mt-0.5 h-9 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs font-bold tabular-nums text-zinc-100"
                         />
                       </label>
-                      <label className="block">
+                      <div className="block">
                         <span className="text-[10px] text-zinc-400">Estado</span>
-                        <select
+                        <DarkSelect<FoodState>
+                          title="Estado del alimento"
                           value={it.state}
-                          onChange={(e) =>
-                            updateItem(it.id, {
-                              state: e.target.value as FoodState,
-                            })
+                          onChange={(next) =>
+                            updateItem(it.id, { state: next })
                           }
+                          options={[
+                            { value: 'raw', label: 'Crudo' },
+                            { value: 'cooked', label: 'Cocido' },
+                            { value: 'packaged', label: 'Envasado' },
+                          ]}
                           className="mt-0.5 h-9 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
-                        >
-                          <option value="raw">Crudo</option>
-                          <option value="cooked">Cocido</option>
-                          <option value="packaged">Envasado</option>
-                        </select>
-                      </label>
+                        />
+                      </div>
                       <label className="flex flex-col justify-end">
                         <button
                           type="button"

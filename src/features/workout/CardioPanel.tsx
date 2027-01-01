@@ -11,6 +11,7 @@ import type {
   UserProfile,
 } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 
 interface CardioPanelProps {
   date: string;
@@ -183,18 +184,20 @@ export function CardioPanel({
               className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 text-sm font-bold tabular-nums text-zinc-100"
             />
           </label>
-          <label className="block">
+          <div className="block">
             <span className="text-[11px] text-zinc-400">Intensidad</span>
-            <select
+            <DarkSelect<ExerciseIntensity>
+              title="Intensidad"
               value={intensity}
-              onChange={(e) => setIntensity(e.target.value as ExerciseIntensity)}
-              className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-2 text-xs text-zinc-100"
-            >
-              <option value="low">Suave</option>
-              <option value="moderate">Moderada</option>
-              <option value="high">Alta</option>
-            </select>
-          </label>
+              onChange={setIntensity}
+              options={[
+                { value: 'low', label: 'Suave' },
+                { value: 'moderate', label: 'Moderada' },
+                { value: 'high', label: 'Alta' },
+              ]}
+              className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100"
+            />
+          </div>
           <label className="block">
             <span className="text-[11px] text-zinc-400">Kcal manual</span>
             <input

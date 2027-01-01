@@ -33,6 +33,7 @@ import {
 } from '../../domain/logicalDate';
 import type { MuscleGroup, UserProfile } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 
 type PeriodKey = 'day' | '7d' | '30d' | 'month';
 
@@ -614,17 +615,16 @@ export function StatsPage({
             </p>
           ) : (
             <>
-              <select
+              <DarkSelect
+                title="Ejercicio"
                 value={activeExerciseId}
-                onChange={(e) => setSelectedExerciseId(e.target.value)}
+                onChange={setSelectedExerciseId}
+                options={performedExercises.map((ex) => ({
+                  value: ex.id,
+                  label: ex.name,
+                }))}
                 className="mt-2.5 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-100"
-              >
-                {performedExercises.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.name}
-                  </option>
-                ))}
-              </select>
+              />
 
               <div className="mt-3 h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">

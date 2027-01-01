@@ -28,6 +28,7 @@ import {
 import type { StoragePersistenceStatus } from '../../db/storagePersistence';
 import type { FitLocalBackup, Sex, UserProfile } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 import type { BackupRestoreMode } from '../../repositories/interfaces';
 import {
   getBackgroundStatus,
@@ -338,17 +339,19 @@ export function SettingsPage({
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <label className="block">
+          <div className="block">
             <span className="text-[11px] text-zinc-400">Sexo</span>
-            <select
+            <DarkSelect<Sex>
+              title="Sexo"
               value={form.sex}
-              onChange={(e) => setForm({ ...form, sex: e.target.value as Sex })}
+              onChange={(next) => setForm({ ...form, sex: next })}
+              options={[
+                { value: 'male', label: 'Hombre' },
+                { value: 'female', label: 'Mujer' },
+              ]}
               className="mt-1 h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100"
-            >
-              <option value="male">Hombre</option>
-              <option value="female">Mujer</option>
-            </select>
-          </label>
+            />
+          </div>
           <NumberField
             label="Edad (años)"
             value={form.age}
@@ -872,7 +875,7 @@ export function SettingsPage({
             {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
           </div>
           <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-            v2.8
+            v2.9
           </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (

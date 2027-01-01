@@ -22,6 +22,7 @@ import type {
   UserProfile,
 } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 import { FastingTimerCard } from './FastingTimerCard';
 import { FoodPickerModal } from './FoodPickerModal';
 import { GeminiMealModal } from './GeminiMealModal';
@@ -573,26 +574,28 @@ export function NutritionPage({ date, profile }: NutritionPageProps) {
                 />
               </label>
 
-              <label className="block">
+              <div className="block">
                 <span className="text-[11px] text-zinc-400">Estado</span>
-                <select
+                <DarkSelect<FoodState>
+                  title="Estado del alimento"
                   value={editingEntry.entry.state}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     setEditingEntry({
                       ...editingEntry,
                       entry: {
                         ...editingEntry.entry,
-                        state: e.target.value as FoodState,
+                        state: next,
                       },
                     })
                   }
-                  className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-2 text-xs text-zinc-100"
-                >
-                  <option value="raw">Crudo</option>
-                  <option value="cooked">Cocido</option>
-                  <option value="packaged">Envasado</option>
-                </select>
-              </label>
+                  options={[
+                    { value: 'raw', label: 'Crudo' },
+                    { value: 'cooked', label: 'Cocido' },
+                    { value: 'packaged', label: 'Envasado' },
+                  ]}
+                  className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-2.5 text-xs text-zinc-100"
+                />
+              </div>
 
               <div className="flex flex-col justify-end">
                 <button

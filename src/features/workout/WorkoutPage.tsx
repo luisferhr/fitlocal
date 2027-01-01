@@ -25,6 +25,7 @@ import type {
   WorkoutTemplate,
 } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 import {
   findMoveKitForCatalogItem,
   loadMoveKitExercises,
@@ -349,19 +350,18 @@ export function WorkoutPage({ date, profile }: WorkoutPageProps) {
                   className="h-10 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100"
                 />
                 <div className="flex gap-2">
-                  <select
+                  <DarkSelect<MuscleGroup>
+                    title="Grupo muscular"
                     value={newExMuscle}
-                    onChange={(e) =>
-                      setNewExMuscle(e.target.value as MuscleGroup)
-                    }
+                    onChange={setNewExMuscle}
+                    options={Object.entries(MUSCLE_GROUP_LABELS).map(
+                      ([k, v]) => ({
+                        value: k as MuscleGroup,
+                        label: v,
+                      }),
+                    )}
                     className="h-10 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100"
-                  >
-                    {Object.entries(MUSCLE_GROUP_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <button
                     type="submit"
                     className="h-10 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950"

@@ -23,6 +23,7 @@ import type {
   MealTemplate,
 } from '../../domain/types';
 import { repositories } from '../../repositories';
+import { DarkSelect } from '../../components/ui/DarkSelect';
 import {
   externalToLocalFood,
   lookupOpenFoodFactsBarcode,
@@ -692,20 +693,19 @@ export function FoodPickerModal({
                         />
                       </div>
                       <div className="flex gap-2">
-                        <select
+                        <DarkSelect<FoodState>
+                          title="Estado del alimento"
                           value={customFood.state}
-                          onChange={(e) =>
-                            setCustomFood({
-                              ...customFood,
-                              state: e.target.value as FoodState,
-                            })
+                          onChange={(next) =>
+                            setCustomFood({ ...customFood, state: next })
                           }
+                          options={[
+                            { value: 'raw', label: 'Crudo' },
+                            { value: 'cooked', label: 'Cocido' },
+                            { value: 'packaged', label: 'Envasado' },
+                          ]}
                           className="h-10 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 text-xs text-zinc-100"
-                        >
-                          <option value="raw">Crudo</option>
-                          <option value="cooked">Cocido</option>
-                          <option value="packaged">Envasado</option>
-                        </select>
+                        />
                         <button
                           type="submit"
                           className="h-10 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950"
