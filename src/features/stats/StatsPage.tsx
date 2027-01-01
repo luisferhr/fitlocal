@@ -5,6 +5,7 @@ import {
   Dumbbell,
   Flame,
   Scale,
+  TrendingDown,
   TrendingUp,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -34,6 +35,7 @@ import {
 import type { MuscleGroup, UserProfile } from '../../domain/types';
 import { repositories } from '../../repositories';
 import { DarkSelect } from '../../components/ui/DarkSelect';
+import { DashboardCalendarCard } from './DashboardCalendarCard';
 
 type PeriodKey = 'day' | '7d' | '30d' | 'month';
 
@@ -107,6 +109,11 @@ export function StatsPage({
       monthSets,
       allSets,
       exercises,
+      fastingSessions,
+      allLogs,
+      allMeals,
+      allSessions,
+      allCardio,
     ] = await Promise.all([
       db.dailyLogs.where('date').between(range.start, range.end, true, true).toArray(),
       db.mealEntries.where('date').between(range.start, range.end, true, true).toArray(),
@@ -118,6 +125,11 @@ export function StatsPage({
       db.workoutSets.where('date').between(monthStart, logicalToday, true, true).toArray(),
       db.workoutSets.toArray(),
       repositories.workouts.getExercises(),
+      repositories.fasting.getAll(),
+      db.dailyLogs.toArray(),
+      db.mealEntries.toArray(),
+      db.workoutSessions.toArray(),
+      db.cardioSessions.toArray(),
     ]);
 
     return {
@@ -131,6 +143,11 @@ export function StatsPage({
       monthSets,
       allSets,
       exercises,
+      fastingSessions,
+      allLogs,
+      allMeals,
+      allSessions,
+      allCardio,
     };
   }, [range.start, range.end, monthStart, logicalToday]);
 
@@ -340,8 +357,54 @@ export function StatsPage({
       }));
   }, [data, activeExerciseId]);
 
+  // 12-week weight & fat-loss projection based on current balance vs profile goal
+  const projectionSummary = useMemo(() => {
+    const latestWeight =
+      data?.measurements[data.measurements.length - 1]?.weightKg ??
+      profile.initialWeightKg;
+    const goalWeeklyLoss = Number(
+      ((profile.weeklyFatLossMinKg + profile.weeklyFatLossMaxKg) / 2).toFixed(2),
+    );
+    const actualWeeklyDelta = periodAverages
+      ? Number(((periodAverages.avgBalance * 7) / 7700).toFixed(2))
+      : -goalWeeklyLoss;
+
+    const weeks = [0, 2, 4, 6, 8, 10, 12];
+    const series = weeks.map((w) => ({
+      semana: w === 0 ? 'Hoy' : `S${w}`,
+      ritmoActual: Number(Math.max(40, latestWeight + actualWeeklyDelta * w).toFixed(1)),
+      metaObjetivo: Number(Math.max(40, latestWeight - goalWeeklyLoss * w).toFixed(1)),
+    }));
+
+    return {
+      latestWeight,
+      actualWeeklyDelta,
+      goalWeeklyLoss,
+      series,
+      week4Actual: series[2].ritmoActual,
+      week8Actual: series[4].ritmoActual,
+      week12Actual: series[6].ritmoActual,
+    };
+  }, [data, profile, periodAverages]);
+
   return (
     <div className="space-y-4 lg:space-y-5">
+      {/* 0. Dashboard Calendar: Measurements, Fasting & Routine */}
+      {data && (
+        <DashboardCalendarCard
+          logicalToday={logicalToday}
+          initialDate={selectedDate}
+          dayCutoffHour={profile.dayCutoffHour}
+          measurements={data.measurements}
+          fastingSessions={data.fastingSessions}
+          workoutSessions={data.allSessions}
+          workoutSets={data.allSets}
+          cardioSessions={data.allCardio}
+          dailyLogs={data.allLogs}
+          mealEntries={data.allMeals}
+        />
+      )}
+
       {/* Period Selector */}
       <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-1 lg:max-w-md">
         {(
@@ -366,6 +429,90 @@ export function StatsPage({
           </button>
         ))}
       </div>
+
+      {/* Projections Chart */}
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 lg:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
+              <TrendingDown className="h-4 w-4 text-emerald-400" />
+              Proyección de peso (12 semanas)
+            </h2>
+            <p className="text-[11px] text-zinc-400">
+              {periodAverages
+                ? `Según tu balance medio (${periodAverages.avgBalance > 0 ? '+' : ''}${periodAverages.avgBalance} kcal/d): ${projectionSummary.actualWeeklyDelta > 0 ? '+' : ''}${projectionSummary.actualWeeklyDelta} kg/sem`
+                : `Estimación objetivo: -${projectionSummary.goalWeeklyLoss} kg/sem`}
+            </p>
+          </div>
+          <div className="flex gap-2 text-right text-[11px] tabular-nums">
+            <div className="rounded-lg bg-zinc-950 px-2.5 py-1">
+              <span className="block text-[9px] text-zinc-500">4 sem</span>
+              <span className="font-bold text-emerald-400">
+                {projectionSummary.week4Actual} kg
+              </span>
+            </div>
+            <div className="rounded-lg bg-zinc-950 px-2.5 py-1">
+              <span className="block text-[9px] text-zinc-500">8 sem</span>
+              <span className="font-bold text-sky-400">
+                {projectionSummary.week8Actual} kg
+              </span>
+            </div>
+            <div className="rounded-lg bg-zinc-950 px-2.5 py-1">
+              <span className="block text-[9px] text-zinc-500">12 sem</span>
+              <span className="font-bold text-amber-400">
+                {projectionSummary.week12Actual} kg
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 h-56 w-full lg:h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={projectionSummary.series}
+              margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+              <XAxis
+                dataKey="semana"
+                tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                axisLine={{ stroke: '#3f3f46' }}
+              />
+              <YAxis
+                domain={['auto', 'auto']}
+                tick={{ fill: '#a1a1aa', fontSize: 10 }}
+                axisLine={{ stroke: '#3f3f46' }}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#09090b',
+                  borderColor: '#27272a',
+                  borderRadius: 12,
+                  fontSize: 12,
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+              <Line
+                type="monotone"
+                dataKey="ritmoActual"
+                name="Ritmo actual (kg)"
+                stroke="#34d399"
+                strokeWidth={2.5}
+                dot={{ r: 3 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="metaObjetivo"
+                name="Meta objetivo (kg)"
+                stroke="#38bdf8"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                dot={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
 
       {/* 1. MAIN REQUIRED CHART: Consumed vs Total Burned vs Base Maintenance */}
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 lg:p-5">
