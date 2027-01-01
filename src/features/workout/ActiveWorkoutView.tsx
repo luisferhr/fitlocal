@@ -2,7 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  Dumbbell,
   Eye,
   Plus,
   Search,
@@ -24,6 +27,7 @@ import { repositories } from '../../repositories';
 import {
   findMoveKitForCatalogItem,
   loadMoveKitExercises,
+  type MoveKitExercise,
 } from '../../services/exerciseLibrary';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
 import {
@@ -31,6 +35,67 @@ import {
   type ExercisePreviewData,
 } from './ExercisePreviewModal';
 import { RestTimerBanner } from './RestTimerBanner';
+
+function selectInputOnFocus(el: HTMLInputElement) {
+  el.select();
+  window.setTimeout(() => {
+    if (document.activeElement === el) {
+      el.select();
+    }
+  }, 0);
+}
+
+function InlineExerciseExample({
+  name,
+  posterUrl,
+  previewUrl,
+  onClick,
+}: {
+  name: string;
+  posterUrl?: string;
+  previewUrl?: string;
+  onClick: () => void;
+}) {
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+
+  const showVideo = Boolean(previewUrl) && !videoFailed;
+  const showPoster = !showVideo && Boolean(posterUrl) && !posterFailed;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Ver ejemplo de ${name}`}
+      className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 transition-colors hover:border-sky-500/50"
+    >
+      {showVideo ? (
+        <video
+          src={previewUrl}
+          poster={!posterFailed ? posterUrl : undefined}
+          autoPlay
+          loop
+          muted
+          playsInline
+          onError={() => setVideoFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : showPoster ? (
+        <img
+          src={posterUrl}
+          alt={name}
+          loading="lazy"
+          onError={() => setPosterFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-zinc-600">
+          <Dumbbell className="h-5 w-5" />
+        </div>
+      )}
+    </button>
+  );
+}
 
 interface ActiveWorkoutViewProps {
   session: WorkoutSession;
@@ -55,6 +120,9 @@ export function ActiveWorkoutView({
 
   // Map exerciseId -> previous session's completed sets
   const [previousMap, setPreviousMap] = useState<Record<string, WorkoutSet[]>>({});
+  const [movekitCatalog, setMovekitCatalog] = useState<MoveKitExercise[] | null>(
+    null,
+  );
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [previewExercise, setPreviewExercise] =
     useState<ExercisePreviewData | null>(null);
@@ -62,22 +130,63 @@ export function ActiveWorkoutView({
   const [finishDuration, setFinishDuration] = useState(45);
   const [finishKcalOverride, setFinishKcalOverride] = useState('');
 
-  // Group sets by exercise preserving order of appearance
+  useEffect(() => {
+    let active = true;
+    loadMoveKitExercises()
+      .then((list) => {
+        if (active) setMovekitCatalog(list);
+      })
+      .catch(() => {
+        // Offline or unavailable: fall back to locally saved poster/preview or icon
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Group sets by exercise preserving session.exerciseOrder when available
   const exerciseGroups = useMemo(() => {
-    const order: string[] = [];
+    const detectedOrder: string[] = [];
     const grouped = new Map<string, WorkoutSet[]>();
     for (const s of sets ?? []) {
       if (!grouped.has(s.exerciseId)) {
-        order.push(s.exerciseId);
+        detectedOrder.push(s.exerciseId);
         grouped.set(s.exerciseId, []);
       }
       grouped.get(s.exerciseId)!.push(s);
     }
-    return order.map((exId) => ({
+
+    const savedOrder = session.exerciseOrder ?? [];
+    const orderedIds: string[] = [];
+    for (const id of savedOrder) {
+      if (grouped.has(id) && !orderedIds.includes(id)) {
+        orderedIds.push(id);
+      }
+    }
+    for (const id of detectedOrder) {
+      if (!orderedIds.includes(id)) {
+        orderedIds.push(id);
+      }
+    }
+
+    return orderedIds.map((exId) => ({
       exerciseId: exId,
       sets: (grouped.get(exId) ?? []).sort((a, b) => a.setNumber - b.setNumber),
     }));
-  }, [sets]);
+  }, [sets, session.exerciseOrder]);
+
+  async function moveExercise(index: number, direction: -1 | 1) {
+    const currentOrder = exerciseGroups.map((g) => g.exerciseId);
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= currentOrder.length) return;
+    const nextOrder = [...currentOrder];
+    const [moved] = nextOrder.splice(index, 1);
+    nextOrder.splice(targetIndex, 0, moved);
+    await repositories.workouts.saveSession({
+      ...session,
+      exerciseOrder: nextOrder,
+    });
+  }
 
   const exerciseIdsKey = exerciseGroups.map((g) => g.exerciseId).join(',');
 
@@ -353,47 +462,96 @@ export function ActiveWorkoutView({
       </section>
 
       {/* Exercises & Set-by-Set Logger */}
-      {exerciseGroups.map((group) => {
+      {exerciseGroups.map((group, groupIdx) => {
         const first = group.sets[0];
         const prevSets = previousMap[group.exerciseId] ?? [];
+        const catalogEx = exercisesCatalog.find((e) => e.id === group.exerciseId);
+        const mkMatch = findMoveKitForCatalogItem(
+          catalogEx ?? {
+            id: first.exerciseId,
+            name: first.exerciseName,
+          },
+          movekitCatalog,
+        );
+        const posterUrl = catalogEx?.posterUrl ?? mkMatch?.poster;
+        const previewUrl = catalogEx?.previewUrl ?? mkMatch?.preview;
+        const isFirst = groupIdx === 0;
+        const isLast = groupIdx === exerciseGroups.length - 1;
 
         return (
           <section
             key={group.exerciseId}
             className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
+            <div className="flex items-start gap-2.5">
+              <InlineExerciseExample
+                name={first.exerciseName}
+                posterUrl={posterUrl}
+                previewUrl={previewUrl}
+                onClick={() =>
+                  void openPreviewForExercise(
+                    first.exerciseId,
+                    first.exerciseName,
+                    first.muscleGroup,
+                  )
+                }
+              />
+
+              <div className="min-w-0 flex-1">
                 <h3 className="truncate text-sm font-bold text-zinc-100">
+                  <span className="mr-1 text-xs tabular-nums text-zinc-500">
+                    {groupIdx + 1}.
+                  </span>
                   {first.exerciseName}
                 </h3>
                 <p className="text-[11px] text-zinc-400">
                   {MUSCLE_GROUP_LABELS[first.muscleGroup]}
                 </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void openPreviewForExercise(
+                        first.exerciseId,
+                        first.exerciseName,
+                        first.muscleGroup,
+                      )
+                    }
+                    aria-label={`Ver ejemplo de ${first.exerciseName}`}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-semibold text-zinc-300 hover:text-sky-300"
+                  >
+                    <Eye className="h-3 w-3 text-sky-400" />
+                    Ejemplo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => timer.start(profile.defaultRestTimerSec)}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-semibold text-zinc-300"
+                  >
+                    <Clock className="h-3 w-3 text-emerald-400" />
+                    {profile.defaultRestTimerSec}s
+                  </button>
+                </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+
+              <div className="flex shrink-0 flex-col gap-1">
                 <button
                   type="button"
-                  onClick={() =>
-                    void openPreviewForExercise(
-                      first.exerciseId,
-                      first.exerciseName,
-                      first.muscleGroup,
-                    )
-                  }
-                  aria-label={`Ver ejemplo de ${first.exerciseName}`}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-semibold text-zinc-300 hover:text-sky-300"
+                  disabled={isFirst}
+                  onClick={() => void moveExercise(groupIdx, -1)}
+                  aria-label={`Subir ${first.exerciseName}`}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-zinc-800 disabled:hover:text-zinc-300"
                 >
-                  <Eye className="h-3 w-3 text-sky-400" />
-                  Ejemplo
+                  <ChevronUp className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => timer.start(profile.defaultRestTimerSec)}
-                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-semibold text-zinc-300"
+                  disabled={isLast}
+                  onClick={() => void moveExercise(groupIdx, 1)}
+                  aria-label={`Bajar ${first.exerciseName}`}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-30 disabled:hover:border-zinc-800 disabled:hover:text-zinc-300"
                 >
-                  <Clock className="h-3 w-3 text-emerald-400" />
-                  {profile.defaultRestTimerSec}s
+                  <ChevronDown className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -431,6 +589,7 @@ export function ActiveWorkoutView({
                         step="0.5"
                         min={0}
                         value={s.weightKg}
+                        onFocus={(e) => selectInputOnFocus(e.currentTarget)}
                         onChange={(e) =>
                           void updateSetField(s, {
                             weightKg: Math.max(0, Number(e.target.value) || 0),
@@ -442,6 +601,7 @@ export function ActiveWorkoutView({
                         type="number"
                         min={0}
                         value={s.reps}
+                        onFocus={(e) => selectInputOnFocus(e.currentTarget)}
                         onChange={(e) =>
                           void updateSetField(s, {
                             reps: Math.max(0, Number(e.target.value) || 0),
@@ -455,6 +615,7 @@ export function ActiveWorkoutView({
                         max={10}
                         placeholder="—"
                         value={s.rir ?? ''}
+                        onFocus={(e) => selectInputOnFocus(e.currentTarget)}
                         onChange={(e) =>
                           void updateSetField(s, {
                             rir: e.target.value.trim()

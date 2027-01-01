@@ -190,6 +190,7 @@ export interface WorkoutSession {
   totalVolumeKg: number;
   totalSets: number;
   notes?: string;
+  exerciseOrder?: string[];
   status: WorkoutStatus;
   isDemo?: boolean;
 }
