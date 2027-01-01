@@ -26,6 +26,7 @@ import {
 import type { UserProfile } from '../../domain/types';
 import { repositories } from '../../repositories';
 import { analyzeBodyScanWithGemini } from '../../services/geminiMeasurements';
+import { MeasurementsChartCard } from './MeasurementsChartCard';
 
 interface MeasurementsPageProps {
   logicalToday: string;
@@ -326,6 +327,12 @@ export function MeasurementsPage({
           </p>
         </div>
       </section>
+
+      {/* Interactive Measurements Evolution Chart */}
+      <MeasurementsChartCard
+        measurements={measurements ?? []}
+        logicalToday={logicalToday}
+      />
 
       {/* Weekly Deficit vs Real Weight Change */}
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
