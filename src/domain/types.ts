@@ -152,6 +152,12 @@ export interface ExerciseCatalogItem {
   equipment?: string;
   defaultRestSec?: number;
   isCustom: boolean;
+  source?: 'local' | 'movekit';
+  externalId?: string;
+  description?: string;
+  posterUrl?: string;
+  previewUrl?: string;
+  secondaryMuscles?: string[];
 }
 
 export interface WorkoutTemplateExercise {

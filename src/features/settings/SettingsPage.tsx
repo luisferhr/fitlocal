@@ -3,11 +3,14 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import {
   Bell,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Database,
   Download,
   FileSpreadsheet,
   KeyRound,
   LogOut,
+  RefreshCw,
   Save,
   ShieldCheck,
   Sparkles,
@@ -34,11 +37,16 @@ import {
   startBackgroundKeepAlive,
   stopBackgroundKeepAlive,
 } from '../../services/androidBackground';
-import { getStoredApiKeys, saveApiKey } from '../../services/apiKeys';
+import {
+  getStoredApiKeys,
+  saveApiKey,
+  subscribeApiKeyChanges,
+} from '../../services/apiKeys';
 import {
   validateBackupJson,
   type BackupValidationResult,
 } from '../../services/backupValidation';
+import { syncNow, type CloudSyncState } from '../../services/cloudSync';
 import { seedDemoData7Days } from '../../services/demoData';
 import {
   downloadJsonBackup,
@@ -52,6 +60,7 @@ import { AdminAccessPanel } from '../admin/AdminAccessPanel';
 interface SettingsPageProps {
   profile: UserProfile;
   storageStatus: StoragePersistenceStatus | null;
+  syncState: CloudSyncState;
   user: FirebaseUser;
   isAdmin: boolean;
 }
@@ -59,13 +68,15 @@ interface SettingsPageProps {
 export function SettingsPage({
   profile,
   storageStatus,
+  syncState,
   user,
   isAdmin,
 }: SettingsPageProps) {
   const [form, setForm] = useState<UserProfile>(profile);
+  const [syncingManual, setSyncingManual] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
 
-  // API keys (stored exclusively in localStorage)
+  // API keys (stored locally and synced privately only under your own account)
   const initialKeys = getStoredApiKeys();
   const [geminiKey, setGeminiKey] = useState(initialKeys.geminiApiKey);
   const [usdaKey, setUsdaKey] = useState(initialKeys.usdaApiKey);
@@ -74,6 +85,19 @@ export function SettingsPage({
     usda?: { ok: boolean; text: string };
   }>({});
   const [testingKey, setTestingKey] = useState<'gemini' | 'usda' | null>(null);
+
+  useEffect(() => {
+    setForm(profile);
+  }, [profile]);
+
+  useEffect(() => {
+    return subscribeApiKeyChanges((next, isRemote) => {
+      if (isRemote) {
+        setGeminiKey(next.geminiApiKey);
+        setUsdaKey(next.usdaApiKey);
+      }
+    });
+  }, []);
 
   // Backup / Restore state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -486,20 +510,109 @@ export function SettingsPage({
       </form>
       </div>
 
-      {/* Right Column on Desktop: API Keys, Backup, Demo, Notifications & Storage */}
+      {/* Right Column on Desktop: Cloud Sync, API Keys, Backup, Demo, Notifications & Storage */}
       <div className="space-y-4 lg:col-span-5">
+      {/* 1.5 Private Free Cloud Sync */}
+      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-100">
+            {syncState.status === 'offline' ? (
+              <CloudOff className="h-4 w-4 text-amber-400" />
+            ) : (
+              <Cloud className="h-4 w-4 text-emerald-400" />
+            )}
+            Sincronización privada (gratis)
+          </h2>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              syncState.status === 'synced'
+                ? 'bg-emerald-500/15 text-emerald-300'
+                : syncState.status === 'syncing'
+                  ? 'bg-sky-500/15 text-sky-300'
+                  : syncState.status === 'offline'
+                    ? 'bg-amber-500/15 text-amber-300'
+                    : syncState.status === 'error'
+                      ? 'bg-rose-500/15 text-rose-300'
+                      : 'bg-zinc-800 text-zinc-400'
+            }`}
+          >
+            {syncState.status === 'synced'
+              ? 'Sincronizado'
+              : syncState.status === 'syncing'
+                ? 'Sincronizando…'
+                : syncState.status === 'offline'
+                  ? 'Sin conexión'
+                  : syncState.status === 'error'
+                    ? 'Error'
+                    : 'Activo'}
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-zinc-400">
+          Tus comidas, entrenos, pasos, medidas, ayunos y claves API se sincronizan
+          automáticamente entre tu teléfono y tu PC bajo tu propia cuenta de Google.
+          Nadie más —ni siquiera el administrador— puede leer los registros de otra
+          persona.
+        </p>
+
+        {syncState.lastSyncedAt && (
+          <p className="text-[11px] tabular-nums text-zinc-500">
+            Última sincronización:{' '}
+            {new Date(syncState.lastSyncedAt).toLocaleString('es-CL', {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            })}
+          </p>
+        )}
+
+        {syncState.errorMessage && (
+          <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+            {syncState.errorMessage}
+          </p>
+        )}
+
+        <button
+          type="button"
+          disabled={syncingManual || syncState.status === 'syncing'}
+          onClick={async () => {
+            setSyncingManual(true);
+            try {
+              const res = await syncNow();
+              notify(res.message);
+            } finally {
+              setSyncingManual(false);
+            }
+          }}
+          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${
+              syncingManual || syncState.status === 'syncing'
+                ? 'animate-spin'
+                : ''
+            }`}
+          />
+          {syncingManual || syncState.status === 'syncing'
+            ? 'Sincronizando…'
+            : 'Sincronizar ahora'}
+        </button>
+      </section>
+
       {/* 2. Local API Keys */}
       <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
         <div className="flex items-center gap-2">
           <KeyRound className="h-4 w-4 text-amber-400" />
           <h2 className="text-sm font-bold text-zinc-100">
-            Claves API locales (solo en este dispositivo)
+            Claves API personales (sincronizadas solo en tu cuenta)
           </h2>
         </div>
         <p className="text-xs leading-relaxed text-zinc-400">
-          Se guardan únicamente en <code className="text-zinc-200">localStorage</code> y
-          nunca se exportan en los respaldos JSON. Open Food Facts funciona gratis sin
-          clave.
+          Se guardan en tu dispositivo y se sincronizan en privado únicamente bajo tu
+          cuenta de Google (no se incluyen en los respaldos JSON ni las ve nadie más).
+          Open Food Facts funciona gratis sin clave.
         </p>
 
         <div className="space-y-2">
@@ -759,7 +872,7 @@ export function SettingsPage({
             {storageStatus?.persisted ? 'Protegida' : 'Estándar'}
           </div>
           <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
-            v2.6
+            v2.7
           </span>
         </div>
         {storageStatus?.usageBytes != null && storageStatus.quotaBytes != null && (

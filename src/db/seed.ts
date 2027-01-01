@@ -5,7 +5,7 @@ import {
   DEFAULT_EXERCISES,
 } from '../domain/defaults';
 import { getLogicalDateKey } from '../domain/logicalDate';
-import { db, getActiveDbName } from './dexie';
+import { db, getActiveDbName, runWithoutSyncTracking } from './dexie';
 
 const ROUTINE_SYNC_FLAG = 'fitlocal_user_routine_v14_synced';
 
@@ -22,7 +22,7 @@ export async function ensureDatabaseSeeded(options?: {
   const dbName = getActiveDbName();
   if (seededDbNames.has(dbName)) return;
 
-  await runSeed(Boolean(options?.isAdmin));
+  await runWithoutSyncTracking(() => runSeed(Boolean(options?.isAdmin)));
   seededDbNames.add(dbName);
 }
 

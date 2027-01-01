@@ -21,6 +21,13 @@ import {
   isNativeAndroid,
   startBackgroundKeepAlive,
 } from './services/androidBackground';
+import {
+  getSyncState,
+  startCloudSync,
+  stopCloudSync,
+  subscribeSyncState,
+  type CloudSyncState,
+} from './services/cloudSync';
 
 export function App() {
   return (
@@ -43,6 +50,9 @@ function AuthenticatedFitLocal({
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [storageStatus, setStorageStatus] =
     useState<StoragePersistenceStatus | null>(null);
+  const [syncState, setSyncState] = useState<CloudSyncState>(() =>
+    getSyncState(),
+  );
   const [selectedDate, setSelectedDate] = useState<string>(() =>
     getLogicalDateKey(new Date(), isAdmin ? 4 : 0),
   );
@@ -61,6 +71,15 @@ function AuthenticatedFitLocal({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const unsub = subscribeSyncState(setSyncState);
+    void startCloudSync(user.uid);
+    return () => {
+      unsub();
+      stopCloudSync();
+    };
+  }, [user.uid]);
 
   const profile = useLiveQuery(() => db.userProfile.get('default'), [user.uid]);
   const cutoffHour = profile?.dayCutoffHour ?? (isAdmin ? 4 : 0);
@@ -101,6 +120,7 @@ function AuthenticatedFitLocal({
         }
         onJumpToday={() => setSelectedDate(logicalToday)}
         storagePersisted={storageStatus?.persisted ?? null}
+        syncState={syncState}
         userEmail={user.email}
         isAdmin={isAdmin}
       >
@@ -131,6 +151,7 @@ function AuthenticatedFitLocal({
           <SettingsPage
             profile={profile}
             storageStatus={storageStatus}
+            syncState={syncState}
             user={user}
             isAdmin={isAdmin}
           />

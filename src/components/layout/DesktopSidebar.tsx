@@ -1,7 +1,10 @@
 import {
   BarChart3,
+  Cloud,
+  CloudOff,
   Dumbbell,
   Flame,
+  RefreshCw,
   Scale,
   Settings,
   ShieldAlert,
@@ -11,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { AppTab } from '../../domain/types';
+import type { CloudSyncState } from '../../services/cloudSync';
 
 interface SidebarNavItem {
   id: AppTab;
@@ -52,6 +56,7 @@ interface DesktopSidebarProps {
   onSelectTab: (tab: AppTab) => void;
   onOpenAssistant: () => void;
   storagePersisted: boolean | null;
+  syncState?: CloudSyncState;
   userEmail?: string | null;
   isAdmin?: boolean;
 }
@@ -61,6 +66,7 @@ export function DesktopSidebar({
   onSelectTab,
   onOpenAssistant,
   storagePersisted,
+  syncState,
   userEmail,
   isAdmin,
 }: DesktopSidebarProps) {
@@ -81,7 +87,22 @@ export function DesktopSidebar({
             FitLocal
           </p>
           <div className="flex items-center gap-1 text-[11px] text-zinc-400">
-            {storagePersisted === true ? (
+            {syncState?.status === 'syncing' ? (
+              <>
+                <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-400" />
+                <span className="truncate text-emerald-300">Sincronizando…</span>
+              </>
+            ) : syncState?.status === 'synced' ? (
+              <>
+                <Cloud className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="truncate">Nube privada sincronizada</span>
+              </>
+            ) : syncState?.status === 'offline' ? (
+              <>
+                <CloudOff className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <span className="truncate">Sin conexión (local)</span>
+              </>
+            ) : storagePersisted === true ? (
               <>
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                 <span className="truncate">Local-first protegido</span>

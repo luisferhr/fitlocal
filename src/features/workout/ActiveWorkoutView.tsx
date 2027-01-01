@@ -3,10 +3,11 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Eye,
   Plus,
+  Search,
   Trash2,
   Trophy,
-  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../../db/dexie';
@@ -20,6 +21,15 @@ import type {
 } from '../../domain/types';
 import { useRestTimer } from '../../hooks/useRestTimer';
 import { repositories } from '../../repositories';
+import {
+  findMoveKitForCatalogItem,
+  loadMoveKitExercises,
+} from '../../services/exerciseLibrary';
+import { ExerciseLibraryModal } from './ExerciseLibraryModal';
+import {
+  ExercisePreviewModal,
+  type ExercisePreviewData,
+} from './ExercisePreviewModal';
 import { RestTimerBanner } from './RestTimerBanner';
 
 interface ActiveWorkoutViewProps {
@@ -46,9 +56,8 @@ export function ActiveWorkoutView({
   // Map exerciseId -> previous session's completed sets
   const [previousMap, setPreviousMap] = useState<Record<string, WorkoutSet[]>>({});
   const [showAddExercise, setShowAddExercise] = useState(false);
-  const [selectedNewExId, setSelectedNewExId] = useState(
-    exercisesCatalog[0]?.id ?? '',
-  );
+  const [previewExercise, setPreviewExercise] =
+    useState<ExercisePreviewData | null>(null);
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [finishDuration, setFinishDuration] = useState(45);
   const [finishKcalOverride, setFinishKcalOverride] = useState('');
@@ -160,9 +169,62 @@ export function ActiveWorkoutView({
     });
   }
 
-  async function addExerciseToSession() {
-    const ex = exercisesCatalog.find((e) => e.id === selectedNewExId);
-    if (!ex) return;
+  async function openPreviewForExercise(exerciseId: string, exerciseName: string, muscleGroup: WorkoutSet['muscleGroup']) {
+    const localItem = exercisesCatalog.find((e) => e.id === exerciseId) ?? {
+      id: exerciseId,
+      name: exerciseName,
+      muscleGroup,
+      isCustom: false,
+    };
+    let mk = undefined;
+    try {
+      const list = await loadMoveKitExercises();
+      mk = findMoveKitForCatalogItem(localItem, list);
+    } catch {
+      // Fallback to stored metadata
+    }
+
+    if (mk) {
+      setPreviewExercise({
+        id: mk.id,
+        name: localItem.name,
+        nameEn: mk.nameEn,
+        muscleGroup: localItem.muscleGroup,
+        primaryMuscles: mk.primaryMuscles,
+        secondaryMuscles: mk.secondaryMuscles,
+        equipment: mk.equipment,
+        description: mk.description ?? localItem.description,
+        difficulty: mk.difficulty,
+        mechanic: mk.mechanic,
+        isUnilateral: mk.isUnilateral,
+        met: mk.met,
+        posterUrl: localItem.posterUrl ?? mk.poster,
+        previewUrl: localItem.previewUrl ?? mk.preview,
+        source: 'movekit',
+      });
+      return;
+    }
+
+    setPreviewExercise({
+      id: localItem.id,
+      name: localItem.name,
+      muscleGroup: localItem.muscleGroup,
+      secondaryMuscles: localItem.secondaryMuscles,
+      equipment: localItem.equipment
+        ? localItem.equipment.split(',').map((s) => s.trim())
+        : undefined,
+      description: localItem.description,
+      posterUrl: localItem.posterUrl,
+      previewUrl: localItem.previewUrl,
+      source: localItem.source ?? 'local',
+    });
+  }
+
+  async function addExerciseToSession(ex: ExerciseCatalogItem) {
+    const exists = exercisesCatalog.some((e) => e.id === ex.id);
+    if (!exists || ex.source === 'movekit') {
+      await repositories.workouts.saveExercise(ex);
+    }
     const prev = await repositories.workouts.getLastCompletedSetsForExercise(
       ex.id,
       session.id,
@@ -300,23 +362,40 @@ export function ActiveWorkoutView({
             key={group.exerciseId}
             className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3.5"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-zinc-100">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold text-zinc-100">
                   {first.exerciseName}
                 </h3>
                 <p className="text-[11px] text-zinc-400">
                   {MUSCLE_GROUP_LABELS[first.muscleGroup]}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => timer.start(profile.defaultRestTimerSec)}
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] font-semibold text-zinc-300"
-              >
-                <Clock className="h-3 w-3 text-emerald-400" />
-                {profile.defaultRestTimerSec}s
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void openPreviewForExercise(
+                      first.exerciseId,
+                      first.exerciseName,
+                      first.muscleGroup,
+                    )
+                  }
+                  aria-label={`Ver ejemplo de ${first.exerciseName}`}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-semibold text-zinc-300 hover:text-sky-300"
+                >
+                  <Eye className="h-3 w-3 text-sky-400" />
+                  Ejemplo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => timer.start(profile.defaultRestTimerSec)}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-semibold text-zinc-300"
+                >
+                  <Clock className="h-3 w-3 text-emerald-400" />
+                  {profile.defaultRestTimerSec}s
+                </button>
+              </div>
             </div>
 
             <div className="mt-3 space-y-2">
@@ -443,49 +522,14 @@ export function ActiveWorkoutView({
       })}
 
       {/* Add Exercise Mid-Session */}
-      {showAddExercise ? (
-        <div className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-zinc-200">
-              Añadir ejercicio a la sesión
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowAddExercise(false)}
-              className="text-zinc-400"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <select
-            value={selectedNewExId}
-            onChange={(e) => setSelectedNewExId(e.target.value)}
-            className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-sm text-zinc-100"
-          >
-            {exercisesCatalog.map((ex) => (
-              <option key={ex.id} value={ex.id}>
-                {ex.name} ({MUSCLE_GROUP_LABELS[ex.muscleGroup]})
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => void addExerciseToSession()}
-            className="h-10 w-full rounded-xl bg-emerald-500 text-xs font-bold text-zinc-950"
-          >
-            Agregar ejercicio (3 series)
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowAddExercise(true)}
-          className="flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 text-xs font-bold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300"
-        >
-          <Plus className="h-4 w-4" />
-          Añadir otro ejercicio a esta sesión
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => setShowAddExercise(true)}
+        className="flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 text-xs font-bold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300"
+      >
+        <Search className="h-4 w-4" />
+        Añadir otro ejercicio (biblioteca 850+)
+      </button>
 
       {/* Finish Session Modal */}
       {showFinishModal && (
@@ -550,6 +594,25 @@ export function ActiveWorkoutView({
       )}
 
       <RestTimerBanner timer={timer} />
+
+      {showAddExercise && (
+        <ExerciseLibraryModal
+          title="Añadir ejercicio a la sesión"
+          addLabel="Agregar (3 series)"
+          localExercises={exercisesCatalog}
+          existingIds={new Set(exerciseGroups.map((g) => g.exerciseId))}
+          defaultRestSec={profile.defaultRestTimerSec}
+          onSelect={addExerciseToSession}
+          onClose={() => setShowAddExercise(false)}
+        />
+      )}
+
+      {previewExercise && (
+        <ExercisePreviewModal
+          exercise={previewExercise}
+          onClose={() => setPreviewExercise(null)}
+        />
+      )}
     </div>
   );
 }

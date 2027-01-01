@@ -62,6 +62,81 @@ export class FitLocalDatabase extends Dexie {
       bodyMeasurements: 'id, date, createdAt',
       fastingSessions: 'id, startedAt, endedAt',
     });
+
+    const trackedTables = [
+      'userProfile',
+      'dailyLogs',
+      'foods',
+      'mealEntries',
+      'mealTemplates',
+      'exercises',
+      'workoutTemplates',
+      'workoutSessions',
+      'workoutSets',
+      'cardioSessions',
+      'bodyMeasurements',
+      'fastingSessions',
+    ] as const;
+
+    for (const tableName of trackedTables) {
+      const table = this.table(tableName);
+      table.hook('creating', () => {
+        emitLocalDbChange(tableName);
+      });
+      table.hook('updating', () => {
+        emitLocalDbChange(tableName);
+      });
+      table.hook('deleting', () => {
+        emitLocalDbChange(tableName);
+      });
+    }
+  }
+}
+
+export type TrackedTableName =
+  | 'userProfile'
+  | 'dailyLogs'
+  | 'foods'
+  | 'mealEntries'
+  | 'mealTemplates'
+  | 'exercises'
+  | 'workoutTemplates'
+  | 'workoutSessions'
+  | 'workoutSets'
+  | 'cardioSessions'
+  | 'bodyMeasurements'
+  | 'fastingSessions';
+
+type DbChangeListener = (tableName: TrackedTableName) => void;
+const dbChangeListeners = new Set<DbChangeListener>();
+let suppressSyncDepth = 0;
+
+function emitLocalDbChange(tableName: TrackedTableName): void {
+  if (suppressSyncDepth > 0) return;
+  for (const listener of dbChangeListeners) {
+    try {
+      listener(tableName);
+    } catch {
+      // Never break Dexie transaction due to listener errors
+    }
+  }
+}
+
+export function subscribeLocalDbChanges(listener: DbChangeListener): () => void {
+  dbChangeListeners.add(listener);
+  return () => {
+    dbChangeListeners.delete(listener);
+  };
+}
+
+export async function runWithoutSyncTracking<T>(
+  fn: () => Promise<T>,
+): Promise<T> {
+  suppressSyncDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    suppressSyncDepth = Math.max(0, suppressSyncDepth - 1);
   }
 }
 
@@ -69,7 +144,8 @@ export class FitLocalDatabase extends Dexie {
  * Active per-user IndexedDB instance.
  * - Admin keeps 'FitLocalDB' so existing local history is preserved seamlessly.
  * - Every other authorized user gets an isolated 'FitLocalDB_<uid>' database.
- * Zero fitness data ever leaves the user's device.
+ * Local IndexedDB remains the instant offline-first source of truth, synced privately
+ * per-owner to Firestore when online.
  */
 export let db = new FitLocalDatabase(FITLOCAL_DB_NAME);
 let activeDbName = FITLOCAL_DB_NAME;

@@ -2,7 +2,7 @@
   "entities": {
     "AllowedUser": {
       "title": "AllowedUser",
-      "description": "Admin-managed invite allowlist entry authorizing a verified Google email to access FitLocal. Contains zero fitness/health data.",
+      "description": "Admin-managed invite allowlist entry authorizing a verified Google email to access FitLocal.",
       "type": "object",
       "properties": {
         "email": {
@@ -38,7 +38,7 @@
     },
     "AccessRequest": {
       "title": "AccessRequest",
-      "description": "Self-submitted access request by an authenticated non-invited user awaiting admin approval. Contains zero fitness/health data.",
+      "description": "Self-submitted access request by an authenticated non-invited user awaiting admin approval.",
       "type": "object",
       "properties": {
         "uid": {
@@ -77,6 +77,64 @@
         }
       },
       "required": ["uid", "email", "status", "createdAt", "updatedAt"]
+    },
+    "UserSyncChunk": {
+      "title": "UserSyncChunk",
+      "description": "Private owner-only domain sync snapshot mirroring one FitLocal IndexedDB domain across the owner's own devices (phone & desktop). Strictly unreadable by admin or any other user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching {userId} path segment (immutable).",
+          "maxLength": 128
+        },
+        "chunkId": {
+          "type": "string",
+          "description": "Domain chunk identifier matching document ID (immutable).",
+          "enum": [
+            "profile",
+            "dailyLogs",
+            "foods",
+            "meals",
+            "workouts",
+            "measurements",
+            "fasting",
+            "apiKeys"
+          ]
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized JSON payload of the domain's local records (2..500000 chars).",
+          "minLength": 2,
+          "maxLength": 500000
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "Random per-device UUID used to skip self-echoes during realtime sync.",
+          "maxLength": 64
+        },
+        "clientUpdatedAtMs": {
+          "type": "number",
+          "description": "Client epoch timestamp in milliseconds when the chunk was last mutated."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "description": "FitLocal local Dexie schema version (1..10)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp of the latest sync write."
+        }
+      },
+      "required": [
+        "uid",
+        "chunkId",
+        "payloadJson",
+        "deviceId",
+        "clientUpdatedAtMs",
+        "schemaVersion",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -87,6 +145,10 @@
     "/accessRequests/{userId}": {
       "schema": "AccessRequest",
       "description": "Access requests submitted by signed-in unapproved users (doc ID == uid). Admin reviews, approves, or rejects; users only read/manage their own request."
+    },
+    "/userSync/{userId}/chunks/{chunkId}": {
+      "schema": "UserSyncChunk",
+      "description": "Private cross-device sync chunks strictly readable and writable ONLY by the owning authorized user (request.auth.uid == userId). Admin has zero access to other users' chunks."
     }
   }
 }

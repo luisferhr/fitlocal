@@ -1,6 +1,9 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Cloud,
+  CloudOff,
+  RefreshCw,
   Settings,
   ShieldCheck,
   ShieldAlert,
@@ -12,6 +15,7 @@ import {
   formatSpanishDateLabel,
 } from '../../domain/logicalDate';
 import type { AppTab } from '../../domain/types';
+import type { CloudSyncState } from '../../services/cloudSync';
 import { BottomNav } from './BottomNav';
 import { DesktopSidebar } from './DesktopSidebar';
 
@@ -25,6 +29,7 @@ interface AppShellProps {
   onShiftDate: (deltaDays: number) => void;
   onJumpToday: () => void;
   storagePersisted: boolean | null;
+  syncState?: CloudSyncState;
   userEmail?: string | null;
   isAdmin?: boolean;
   children: ReactNode;
@@ -58,6 +63,7 @@ export function AppShell({
   onShiftDate,
   onJumpToday,
   storagePersisted,
+  syncState,
   userEmail,
   isAdmin,
   children,
@@ -77,6 +83,7 @@ export function AppShell({
         onSelectTab={onSelectTab}
         onOpenAssistant={onOpenAssistant}
         storagePersisted={storagePersisted}
+        syncState={syncState}
         userEmail={userEmail}
         isAdmin={isAdmin}
       />
@@ -96,7 +103,22 @@ export function AppShell({
                   {TAB_TITLES[activeTab]}
                 </h1>
                 <div className="flex items-center gap-1 text-[10px] text-zinc-400">
-                  {storagePersisted === true ? (
+                  {syncState?.status === 'syncing' ? (
+                    <>
+                      <RefreshCw className="h-3 w-3 shrink-0 animate-spin text-emerald-400" />
+                      <span className="truncate text-emerald-300">Sincronizando…</span>
+                    </>
+                  ) : syncState?.status === 'synced' ? (
+                    <>
+                      <Cloud className="h-3 w-3 shrink-0 text-emerald-400" />
+                      <span className="truncate">Sincronizado</span>
+                    </>
+                  ) : syncState?.status === 'offline' ? (
+                    <>
+                      <CloudOff className="h-3 w-3 shrink-0 text-amber-400" />
+                      <span className="truncate">Sin conexión (local)</span>
+                    </>
+                  ) : storagePersisted === true ? (
                     <>
                       <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
                       <span className="truncate">Local-first protegido</span>

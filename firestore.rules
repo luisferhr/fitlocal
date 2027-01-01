@@ -16,7 +16,14 @@ rules_version = '2';
 //     status: string (required, 'pending' | 'approved' | 'rejected'; user create locked to 'pending')
 //     createdAt: timestamp (required, immutable)
 //     updatedAt: timestamp (required)
-// Note: All user fitness, nutrition, workout, and body measurement records stay 100% local in per-user IndexedDB; zero health data is stored in Firestore.
+// - Subcollection userSync/{userId}/chunks/{chunkId} (ID: one of 8 fixed domain keys) -> fields:
+//     uid: string (required, == userId, immutable, size <= 128)
+//     chunkId: string (required, == docId, one of 'profile'|'dailyLogs'|'foods'|'meals'|'workouts'|'measurements'|'fasting'|'apiKeys', immutable)
+//     payloadJson: string (required, JSON snapshot of that domain's local records, size 2..500000)
+//     deviceId: string (required, random per-device identifier, size 1..64)
+//     clientUpdatedAtMs: number (required, > 0)
+//     schemaVersion: int (required, 1..10)
+//     updatedAt: timestamp (required)
 //
 // Access Matrix:
 // - allowedUsers/{emailLower}:
@@ -29,6 +36,9 @@ rules_version = '2';
 //     create: owner with verified email, status == 'pending', uid == userId, email == token email lower
 //     update: admin (status, updatedAt) OR owner while status == 'pending' (displayName, message, updatedAt only)
 //     delete: owner OR admin
+// - userSync/{userId}/chunks/{chunkId}:
+//     get, list, create, update, delete: STRICTLY owner only (request.auth.uid == userId) who is also active in allowedUsers (or admin accessing their own uid).
+//     Admin CANNOT read, list, write, or delete any other user's /userSync/{otherUserId}/chunks documents.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -38,8 +48,9 @@ service cloud.firestore {
 
     function hasVerifiedEmail() {
       return isAuthenticated()
-        && request.auth.token.email_verified == true
-        && request.auth.token.email is string;
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') is string
+        && request.auth.token.get('email', '').size() > 0;
     }
 
     function isOwner(userId) {
@@ -49,6 +60,13 @@ service cloud.firestore {
     function isAdmin() {
       return hasVerifiedEmail()
         && request.auth.token.email.lower() == 'hernandezluis.umc@gmail.com';
+    }
+
+    function isAuthorizedAppUser() {
+      return isAdmin()
+        || (hasVerifiedEmail()
+          && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email.lower()))
+          && get(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email.lower())).data.get('active', false) == true);
     }
 
     function areImmutableFieldsUnchanged(fields) {
@@ -94,6 +112,42 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidChunkId(chunkId) {
+      return chunkId == 'profile'
+        || chunkId == 'dailyLogs'
+        || chunkId == 'foods'
+        || chunkId == 'meals'
+        || chunkId == 'workouts'
+        || chunkId == 'measurements'
+        || chunkId == 'fasting'
+        || chunkId == 'apiKeys';
+    }
+
+    function isValidSyncChunk(data, userId, chunkId) {
+      return data.keys().hasAll(['uid', 'chunkId', 'payloadJson', 'deviceId', 'clientUpdatedAtMs', 'schemaVersion', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'chunkId', 'payloadJson', 'deviceId', 'clientUpdatedAtMs', 'schemaVersion', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.chunkId is string
+        && data.chunkId == chunkId
+        && isValidChunkId(chunkId)
+        && data.payloadJson is string
+        && data.payloadJson.size() >= 2
+        && data.payloadJson.size() <= 500000
+        && data.deviceId is string
+        && data.deviceId.size() > 0
+        && data.deviceId.size() <= 64
+        && data.clientUpdatedAtMs is int
+        && data.clientUpdatedAtMs > 0
+        && data.clientUpdatedAtMs <= 4102444800000
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 10
+        && data.updatedAt is timestamp;
+    }
+
     match /allowedUsers/{emailLower} {
       allow get: if isAdmin()
         || (hasVerifiedEmail() && request.auth.token.email.lower() == emailLower);
@@ -102,11 +156,14 @@ service cloud.firestore {
 
       allow create: if isAdmin()
         && isValidAllowedUser(request.resource.data, emailLower)
-        && request.resource.data.addedBy == request.auth.uid;
+        && request.resource.data.addedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
 
       allow update: if isAdmin()
         && isValidAllowedUser(request.resource.data, emailLower)
-        && areImmutableFieldsUnchanged(['email', 'addedBy', 'createdAt']);
+        && areImmutableFieldsUnchanged(['email', 'addedBy', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
 
       allow delete: if isAdmin();
     }
@@ -120,9 +177,12 @@ service cloud.firestore {
         && hasVerifiedEmail()
         && isValidAccessRequest(request.resource.data, userId)
         && request.resource.data.email == request.auth.token.email.lower()
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
 
       allow update: if isValidAccessRequest(request.resource.data, userId)
+        && request.resource.data.updatedAt == request.time
         && (
           (isAdmin()
             && areImmutableFieldsUnchanged(['uid', 'email', 'createdAt'])
@@ -136,7 +196,29 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'message', 'updatedAt']))
         );
 
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin()
+        || (isOwner(userId)
+          && hasVerifiedEmail()
+          && resource.data.get('status', '') == 'pending');
+    }
+
+    // Private per-user cross-device sync chunks.
+    // STRICTLY owner-only (request.auth.uid == userId); even the admin cannot read or write another user's chunks.
+    match /userSync/{userId}/chunks/{chunkId} {
+      allow get, list: if isOwner(userId) && isAuthorizedAppUser();
+
+      allow create: if isOwner(userId)
+        && isAuthorizedAppUser()
+        && isValidSyncChunk(request.resource.data, userId, chunkId)
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isAuthorizedAppUser()
+        && isValidSyncChunk(request.resource.data, userId, chunkId)
+        && areImmutableFieldsUnchanged(['uid', 'chunkId'])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner(userId) && isAuthorizedAppUser();
     }
   }
 }
